@@ -1,17 +1,21 @@
 # Verification and remaining setup
 
-Updated on 9 December 2026. **The website and GitHub source are public, as explicitly authorized by the owner.** Uploads, the roster checklist and approved memories need no gathering code. Only the premiere requires its separate code; Chezka’s desk uses the organizer password. GitHub-hosted processing is enabled on free standard Linux runners.
+Updated on 9 December 2026. The new code is committed and pushed as `821af6671be341c62cc00b7cf20a86e359762eb8`. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48111261536) passes all 20 Node checks, build and three FFmpeg tests. Local browser QA also passes.
+
+**Publication of this update is blocked by the Sites connection.** Source synchronization and saving version 5 succeeded, but subsequent edit/version calls return “Sites project not found”; the connected account lists no owned/editable Sites. The existing public URL still serves the earlier release, with the previous gathering-code gate. Reconnecting did not restore editing access. Resume with the same Site identity and saved version; do not create a replacement Site or assume the new code is live.
+
+The new build removes the general code, opens the public upload checklist, protects only the premiere with its separate code and requires Chezka’s password plus explicit compilation approval. The website and GitHub source remain public as authorized. GitHub-hosted processing is enabled on standard Linux runners.
 
 ## Deployment and source
 
 - Native Sites production deployments succeeded at https://all-that-weve-become.unhurriedmesa16.chatgpt.site.
-- Source is committed and pushed to the public repository https://github.com/chezkarev/all-that-weve-become. Before publication, all 56 committed source blobs were checked for known production credentials, prior gathering codes, token patterns and private-key markers; no findings. No private local configuration or uploaded media was tracked.
+- Source is committed and pushed to the public repository https://github.com/chezkarev/all-that-weve-become. Before publication, all 77 committed source blobs were checked for known production credentials, prior gathering codes, token patterns and private-key markers; no findings. No private local configuration or uploaded media was tracked.
 - D1 schema migrations applied; production reads and writes the actual database.
 - R2 originals, processed clips, thumbnails, soundtrack and film were stored and retrieved through the real authenticated backend.
 - Approved clips and the completed film survived application redeployment. A new guest login could still retrieve the approved gallery and film.
 - Runtime secrets are encrypted in Sites. GitHub has encrypted `SITE_URL`, `WORKER_TOKEN`, and `OAI_SITES_SERVICE_TOKEN` secrets. No credential, media upload or generated film is tracked in Git.
 - No paid subscription was created. Repository Actions is enabled using standard `ubuntu-latest` runners, which [GitHub documents as free for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage). These workflows configure no paid larger runners, artifact uploads or caches.
-- Public HTTP checks without platform credentials passed: home and QR 200, anonymous gallery 200, admin 401, code-free upload session 200, guest gallery 200, guest admin 403, organizer login/desk 200 and cross-origin write 403. Friends need no ChatGPT sign-in. These checks are repeated for the updated release before handoff.
+- Public HTTP checks without platform credentials passed: home and QR 200, anonymous gallery 200, admin 401, code-free upload session 200, guest gallery 200, guest admin 403, organizer login/desk 200 and cross-origin write 403. Friends need no ChatGPT sign-in. The updated production smoke test is prepared but cannot run successfully until publication is restored.
 - [GitHub Linux CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48098848433) passed all 15 backend tests, build and both real FFmpeg tests. [The hosted worker](https://github.com/chezkarev/all-that-weve-become/actions/runs/48099477313) processed four actual synthetic cloud uploads successfully.
 
 ## Backend and scheduling checks
@@ -24,7 +28,7 @@ Scheduled rendering now requires Chezka’s explicit approval bound to the curre
 
 The updated site was checked at 390-pixel mobile and 1440-pixel desktop widths. Upload controls are on the landing page with six fixed names; the former photo is removed. A synthetic video was selected through the real browser file picker and uploaded with no code. Its contributor and moment category became checked, and the public counts persisted after reloading. The premiere gate and separate organizer login were checked.
 
-A visible browser test recorded an animated synthetic camera source and synthesized audio through the same MemoryRecorder class used by the site. Landscape-start enforcement, elapsed timer, rotation auto-stop, nonempty output and track cleanup passed. FFprobe found actual H.264 video at 1280×720 plus AAC audio in the saved 1.4177-second recording. An earlier hidden-tab test exposed an audio-only recording; the recorder now rejects hidden starts, stops when backgrounded and verifies actual video dimensions before accepting a recording.
+A visible browser test recorded an animated synthetic camera source and synthesized audio through the same MemoryRecorder class used by the site. Landscape-start enforcement, elapsed timer, rotation auto-stop, nonempty output and track cleanup passed. FFprobe found actual H.264 video at 1280×720 plus AAC audio in the saved 1.4177-second recording. This actual browser file also passed FFmpeg normalization and full decoding. An earlier hidden-tab test exposed an audio-only recording; the recorder now rejects hidden starts, stops when backgrounded and verifies actual video dimensions before accepting a recording.
 
 No physical camera or microphone was used in these automated checks. Real iPhone/Android hardware, device orientation locks and browser-specific MediaRecorder support remain unverified.
 
@@ -44,7 +48,7 @@ Synthetic source clips, playback copies, thumbnails, test film, jobs and message
 
 ## QR check
 
-An independent ZXing decoder read the generated QR matrix and confirmed the exact deployed origin. The SVG is printable; `/invite.html` provides an invitation layout. The QR opens the public upload page and contains no credential. Only the premiere asks for its separate code.
+An independent ZXing decoder read the generated QR matrix and confirmed the exact deployed origin. The SVG is printable; `/invite.html` provides an invitation layout. The QR contains no credential and opens the existing public URL. The new build opens the upload page directly; the earlier deployed release still asks for its gathering code until publication completes.
 
 ## Remaining blockers and limitations
 
