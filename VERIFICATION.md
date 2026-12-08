@@ -1,6 +1,6 @@
 # Verification and remaining setup
 
-Updated on 9 December 2026. **The website and GitHub source are public, as explicitly authorized by the owner.** Event memories still require the gathering code and organizer operations require a separate password. GitHub-hosted processing is enabled on free standard Linux runners.
+Updated on 9 December 2026. **The website and GitHub source are public, as explicitly authorized by the owner.** Uploads, the roster checklist and approved memories need no gathering code. Only the premiere requires its separate code; Chezka’s desk uses the organizer password. GitHub-hosted processing is enabled on free standard Linux runners.
 
 ## Deployment and source
 
@@ -11,24 +11,26 @@ Updated on 9 December 2026. **The website and GitHub source are public, as expli
 - Approved clips and the completed film survived application redeployment. A new guest login could still retrieve the approved gallery and film.
 - Runtime secrets are encrypted in Sites. GitHub has encrypted `SITE_URL`, `WORKER_TOKEN`, and `OAI_SITES_SERVICE_TOKEN` secrets. No credential, media upload or generated film is tracked in Git.
 - No paid subscription was created. Repository Actions is enabled using standard `ubuntu-latest` runners, which [GitHub documents as free for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage). These workflows configure no paid larger runners, artifact uploads or caches.
-- Public HTTP checks without platform credentials passed: home and QR 200, anonymous gallery/admin 401, valid gathering login 200, guest gallery 200, guest admin 403, organizer login/desk 200 and cross-origin write 403. Friends no longer need a ChatGPT sign-in.
+- Public HTTP checks without platform credentials passed: home and QR 200, anonymous gallery 200, admin 401, code-free upload session 200, guest gallery 200, guest admin 403, organizer login/desk 200 and cross-origin write 403. Friends need no ChatGPT sign-in. These checks are repeated for the updated release before handoff.
 - [GitHub Linux CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48098848433) passed all 15 backend tests, build and both real FFmpeg tests. [The hosted worker](https://github.com/chezkarev/all-that-weve-become/actions/runs/48099477313) processed four actual synthetic cloud uploads successfully.
 
 ## Backend and scheduling checks
 
-15 Node tests passed against real temporary SQLite and filesystem media storage: anonymous privacy; guest/admin separation; secure cookies; forged-session and cross-origin rejection; upload validation and ownership; durable multipart receipts; incomplete-upload rejection; machine authentication; exclusive leases and recovery; server cutoff; sealed capsule notes; immutable approved/included snapshots; active-render idempotency; access-code hash omission; partial order/trim edits; unpublished/future-premiere restrictions; and correct full/range download HTTP behavior.
+20 Node tests pass against real temporary SQLite and filesystem storage: code-free public access, six-name validation, actual completed-upload/category checklists, resumable ownership, cross-origin rejection, separate admin authentication, explicit approval of the current timeline, scheduled approval, invalidation after edits, rejection of legacy queued and expired unapproved renders, premiere-only code, direct film protection, publication/time gates, range playback, cutoff and sealed notes. Build and JavaScript syntax checks pass.
 
-A due compilation was created exactly once through authenticated backend polling without an organizer browser request. The configured GitHub workflow is now enabled and runs independently of the organizer's browser. Build and JavaScript syntax checks passed.
+Scheduled rendering now requires Chezka’s explicit approval bound to the current clips, trims, ordering, selected notes and film settings. A changed edit requires approval again. Scheduled polling cannot approve an edit on her behalf.
 
 ## Browser and visual checks
 
-The in-app browser verified mobile and 1440-pixel desktop layouts, actual mood-board image loading, the guest access gate, separate organizer authentication, persistent settings editing, and genuine empty-gallery counts. Multiple synthetic files were selected through the browser file picker. Actual portrait detection, crop selection, video previews, consent, concurrent progress reaching 100%, and saved confirmations passed.
+The updated site was checked at 390-pixel mobile and 1440-pixel desktop widths. Upload controls are on the landing page with six fixed names; the former photo is removed. A synthetic video was selected through the real browser file picker and uploaded with no code. Its contributor and moment category became checked, and the public counts persisted after reloading. The premiere gate and separate organizer login were checked.
 
-The cloud film's opening frame was extracted and visually inspected. Real iPhone/Android hardware was unavailable; physical camera-picker behavior and every HEVC variant are not claimed as tested.
+A visible browser test recorded an animated synthetic camera source and synthesized audio through the same MemoryRecorder class used by the site. Landscape-start enforcement, elapsed timer, rotation auto-stop, nonempty output and track cleanup passed. FFprobe found actual H.264 video at 1280×720 plus AAC audio in the saved 1.4177-second recording. An earlier hidden-tab test exposed an audio-only recording; the recorder now rejects hidden starts, stops when backgrounded and verifies actual video dimensions before accepting a recording.
+
+No physical camera or microphone was used in these automated checks. Real iPhone/Android hardware, device orientation locks and browser-specific MediaRecorder support remain unverified.
 
 ## FFmpeg checks
 
-Both Python renderer tests passed using real FFmpeg/ffprobe: H.264/MP4, VP9/WebM, QuickTime rotation metadata, HEVC/MOV, mixed frame rates/dimensions, crop/letterboxing, silent and voiced sources, H.264/AAC, square pixels, 30fps, 720p film and a separate 1080p conversion. Captions, warmth, grain, titles, picture/audio crossfades, music looping/fades and sidechain ducking were rendered. The resulting MP4 was fully decoded. Malformed media was rejected.
+All three Python renderer tests pass with real FFmpeg/ffprobe: malformed-media rejection; live WebM with no container duration (packet-based duration recovery and normalization); and mixed MP4/WebM/rotated MOV/HEVC sources, silent/voiced audio, crop/letterbox, H.264/AAC, 30fps, 720p film and 1080p conversion, captions, warmth, grain, titles, crossfades and music ducking. The resulting film is fully decoded.
 
 ## Production upload-to-film check
 
@@ -42,14 +44,14 @@ Synthetic source clips, playback copies, thumbnails, test film, jobs and message
 
 ## QR check
 
-An independent ZXing decoder read the generated QR matrix and confirmed the exact deployed origin. The SVG is printable; `/invite.html` provides an invitation layout. The QR opens the public website and contains no credential; guests still enter the host-provided gathering code to access memories.
+An independent ZXing decoder read the generated QR matrix and confirmed the exact deployed origin. The SVG is printable; `/invite.html` provides an invitation layout. The QR opens the public upload page and contains no credential. Only the premiere asks for its separate code.
 
 ## Remaining blockers and limitations
 
 1. **Timing:** hourly GitHub polling can delay preparation/render start by up to an hour plus provider queue delay. Exact-time operation requires a more frequent event-only schedule or a permanent worker. Compilation start and premiere remain separate. Scheduled workflows in inactive public repositories may also be disabled by GitHub after 60 days; check the workflow before the event.
 2. **Immediate dispatch:** the optional repository-only Actions-write credential is not configured. Generate Compilation queues real work for the next scheduled run; organizers can also start the workflow from GitHub. This is not an immediate-dispatch guarantee.
 3. Event dates, cutoff, compilation and premiere times remain unset rather than invented. Enter them in the organizer desk using Asia/Manila time.
-4. Physical mobile devices, mobile-network interruption recovery, event-scale load and a separate physical device remain unverified. A new authenticated guest session was tested.
+4. Physical mobile devices, mobile-network interruption recovery, event-scale load and a separate physical device remain unverified. A fresh code-free guest session was tested.
 5. No bulk ZIP endpoint, offline/background uploads, service-worker cache or automatic application deployment from GitHub push is implemented. Backup/export tools and a web manifest are present.
 6. Platform storage/bandwidth allowances are not exposed as a guaranteed free allocation. Original upload reservations, derivatives and retained film versions consume storage. Confirm event capacity before use. If the repository becomes private again, verify a blocking $0 Actions budget before allowing hosted jobs.
 

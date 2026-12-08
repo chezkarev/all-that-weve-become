@@ -1,8 +1,8 @@
 # All That We've Become
 
-A private Friendsgiving scrapbook: rotation-aware mobile video uploads, a moderated memory gallery, handwritten letters, a sealed time capsule, and an actual FFmpeg documentary renderer.
+A public Friendsgiving keepsake for Chezka, Pau, Miguel, Champaine, Janna and Andrew: rotation-aware mobile video uploads, a moderated memory gallery, handwritten letters, a sealed time capsule, and an actual FFmpeg documentary renderer.
 
-The visual system follows the supplied garden-party mood board: Old Lace `#F7F1E1`, Bone `#E3D8C1`, Earth Green `#3F402A`, goldenrod and terracotta, Cormorant Garamond, DM Sans, paper grain, gingham, botanical linework and Polaroid frames. The supplied mood-board image is a design asset, not guest footage.
+The visual system follows the supplied garden-party mood board: Old Lace `#F7F1E1`, Bone `#E3D8C1`, Earth Green `#3F402A`, goldenrod and terracotta, Cormorant Garamond, DM Sans, paper grain, gingham, botanical linework and Polaroid frames. The mood board guides the palette; its image is not served on the site.
 
 ## Production addresses
 
@@ -17,7 +17,7 @@ An address here is configuration, not evidence of deployment. See `VERIFICATION.
 
 ```text
 Phone / desktop browser
-  └─ Sites Cloudflare Worker: pages + same-origin authenticated API
+  └─ Sites Cloudflare Worker: pages + same-origin API with separate organizer and premiere authorization
        ├─ D1 / DB: settings, videos, multipart receipts, notes, render jobs, rate limits
        ├─ R2 / BUCKET: private originals, processed MP4s, thumbnails, music, film versions
        └─ Authenticated worker API + exclusive leased job queue
@@ -35,7 +35,7 @@ node scripts/build.mjs
 node scripts/dev.mjs
 ```
 
-Open `http://127.0.0.1:4173`. No dependency install is required. Development without provisioned credentials uses guest `local-gathering`, host `local-organizer-only`, worker `local-worker-token`. These strings never become production fallbacks. Local D1-compatible SQLite and R2-compatible filesystem adapters persist in ignored `.local/`; they are development tools, not cloud storage.
+Open `http://127.0.0.1:4173`. No dependency install is required. Development without provisioned credentials uses host `local-organizer-only`, premiere `local-premiere-only`, worker `local-worker-token`. These strings never become production fallbacks. Local D1-compatible SQLite and R2-compatible filesystem adapters persist in ignored `.local/`; they are development tools, not cloud storage.
 
 `node scripts/provision-local.mjs` creates cryptographically random production credentials in ignored files. It also creates `organizer-access.txt`. Keep those files private and transfer credentials to a password manager. `LOCAL_TESTING=1` forces the known development credentials; use a separate `LOCAL_DATA_ROOT` if sharing a development machine.
 
@@ -47,16 +47,18 @@ Open `http://127.0.0.1:4173`. No dependency install is required. Development wit
 | --- | --- |
 | `SESSION_SECRET` | Random HMAC signing key, at least 32 random bytes |
 | `ADMIN_PASSWORD` | Separate strong organizer password |
-| `GUEST_CODE` | Initial shared gathering code |
+| `PREMIERE_CODE` | Shared code for the premiere only |
 | `WORKER_TOKEN` | Separate machine credential, at least 32 random bytes |
 | `GITHUB_REPOSITORY` | `chezkarev/all-that-weve-become` |
 | `GITHUB_DISPATCH_TOKEN` | Optional fine-grained GitHub token restricted to this repository and Actions write permission |
 
-The Site's public URL exposes its public landing page and login form. Guest media and records require a signed, HttpOnly, Secure, SameSite=Strict cookie. Every admin route separately checks the role. The shared gathering code is never a public frontend variable. All browser writes check Origin. Login, upload initialization, and messages are rate limited. Guest original downloads default to off. Backend playback routes verify approval and authorization, and support byte ranges for mobile seeking.
+The public landing page opens directly to upload controls, six fixed name buttons, retained moment categories and a public upload checklist. No gathering code or account is required. A code-free join creates a signed, HttpOnly, Secure, SameSite=Strict ownership cookie for uploads and notes. A check appears only after the original has been completely uploaded; pending/processing clips count, incomplete/failed/rejected clips do not. Category checkmarks show the selected contributor’s saved categories. Names are attribution, not verified identity.
 
-Guests enter the shared code without registration. Organizers use `/#/admin` and their separate password. The organizer desk can change the guest code; only a one-way hash of the replacement is stored in D1. Existing signed sessions remain valid for up to seven days after a guest-code change; to revoke all sessions immediately, rotate `SESSION_SECRET` and redeploy. Rotate organizer and machine credentials through encrypted environment settings; do not paste them into issues or chats. Existing organizer sessions also need `SESSION_SECRET` rotation for immediate revocation.
+Approved clips and approved unsealed notes are publicly readable. Pending originals stay private. All browser writes check Origin and relevant endpoints are rate limited. Choosing Chezka does not grant organizer authority: `/#/admin` requires the separate strong organizer password. All admin routes enforce that role on the server.
 
-Sites platform access is independent of event authentication. **The owner explicitly authorized a public website and public GitHub source.** Friends can open the deployed URL or QR without a ChatGPT account, then enter the gathering code supplied privately by the host. Gallery videos, notes and uploads still require an event session; organizer operations require the separate organizer password. The gathering code and organizer password are never committed to the public source. Preserve Sites-provided authentication headers if adding host identity integration later; do not trust client-supplied roles.
+Only the premiere uses `PREMIERE_CODE`. Unlocking creates a separate 12-hour signed premiere cookie. Both premiere metadata and direct film playback/download enforce it, plus publication and premiere-time checks. A signed-in organizer may preview their film. The organizer can replace the premiere code; only a one-way hash is stored. Rotate `SESSION_SECRET` and redeploy to revoke all existing sessions. Keep credentials out of the public source.
+
+The owner explicitly authorized the public website and public GitHub source. Friends can open the URL or QR without a ChatGPT account. Media remains in private R2 storage and is served only through the appropriate public-approval or protected-premiere checks.
 
 ## Database and storage setup
 
@@ -68,8 +70,8 @@ Media is private by default and accessed only through server-authorized routes. 
 
 ## Upload workflow
 
-1. Choose multiple gallery files or the mobile camera entry. Safari/Android choose the appropriate native picker; direct inline camera recording is not required.
-2. Browser video metadata provides a rotation-aware preview where the browser can decode the format. HEVC without browser support is allowed through to server validation.
+1. Choose your name and “Moment belongs in” category. Record video inside the website, or choose existing video files. No photo capture control is provided.
+2. The themed recorder uses getUserMedia and MediaRecorder locally in the browser, with a live 16:9 canvas view, elapsed timer, stop button, duration/size limits and a “Keep a copy” link. It requests the device camera and microphone only after the user clicks Record video. It does not open the native camera app. Recording starts only in landscape and stops on rotation or when backgrounded. Browsers may refuse orientation locking; the landscape guard still applies. This requires HTTPS and camera/microphone permission. Hardware and browser support vary. Existing files get a rotation-aware preview; unsupported HEVC preview is deferred to server validation.
 3. Portrait clips show a warning. Preserve proportions in a landscape letterbox, choose a center crop, or remove and replace the file. Video is never stretched.
 4. Upload into private R2 multipart storage in 8 MiB chunks, with at most two parallel videos. Receipts are durable in D1. Pause/retry keeps completed chunks. After a reload, choose the same original on the same device and guest session to resume. Browsers cannot silently reopen phone files after a reload.
 5. Complete the multipart object, queue a real worker job, and retain the original. FFprobe verifies the actual container/codec/duration, handles rotation metadata and audio presence, and rejects unsupported/malformed media.
@@ -91,7 +93,7 @@ Organizer music is privately stored and optional. Music loops, fades in/out, fol
 
 **Timing limitation:** hourly polling can start up to an hour after the configured time, plus GitHub scheduler/queue delay. GitHub cron is not an exact-time service. For exact event-time responsiveness, deploy this same Python worker on an always-on host with a 15–30 second poll loop, or change the GitHub cron to a five-minute event-only window after confirming its budget. A long film can exceed the 55-minute runner window; use a persistent worker for larger events. No recurring chat automation is required for backend scheduling.
 
-Manual Generate Compilation queues a render immediately. Without `GITHUB_DISPATCH_TOKEN`, run **Private media worker → Run workflow** in GitHub, or wait for cron. An optional **fine-grained, repository-only** Actions-write credential enables immediate dispatch from uploads and the organizer button; a broad personal token is deliberately not configured. A queue acknowledgment is not a claim that rendering has started.
+Chezka signs into the desk and explicitly checks “I’m Chezka. I have reviewed and approve this edit.” before queuing a render or authorizing the schedule. The server binds that approval to the exact current clips, order, trims, selected notes and film settings. Changes invalidate approval. Scheduled polling skips an unapproved edit. Legacy jobs without approval cannot be claimed. A retry requires explicit confirmation of its saved approved edit. Approve & compile queues a render immediately. Without `GITHUB_DISPATCH_TOKEN`, run **Private media worker → Run workflow** in GitHub, or wait for cron. An optional **fine-grained, repository-only** Actions-write credential enables immediate dispatch from uploads and the organizer button; a broad personal token is deliberately not configured. A queue acknowledgment is not a claim that rendering has started.
 
 Set encrypted GitHub repository secrets `SITE_URL`, `WORKER_TOKEN`, and optionally `OAI_SITES_SERVICE_TOKEN` if the platform audience is private. `node scripts/configure-github-secrets.mjs` securely passes the first two through stdin to authenticated `gh`. The workflow prints no credentials or private captions. Job failure details live in the protected organizer desk. Source and workflow logs are public; uploaded media and encrypted secrets remain private.
 
@@ -114,10 +116,10 @@ After code changes, run the tests and build. For Sites, use the official source-
 
 ## Organizer guide
 
-- **Memories:** preview, approve/reject, edit names/captions, drag order or set an order number, include/exclude, trim, download original, delete.
-- **Our gathering:** title, story, dates, cutoff, open/close, code, limits, guest original downloads, sealed-capsule visibility.
-- **The film:** resolution, treatment, titles, music upload/preview/levels, generate, stage progress, errors/retry, preview, publish/unpublish, download. Publication is manual; premiere time also gates guest visibility.
-- **Letters & notes:** approve scrapbook visibility and select film overlays. Selecting a sealed capsule note for a film can reveal its contents in that film; this control says so explicitly.
+- **Clips:** preview, approve/reject, edit names/captions, set order numbers, include/exclude, trim, download original, delete.
+- **Settings:** title, dates, cutoff, open/close, premiere code, limits, original downloads, sealed-capsule visibility, QR and exports.
+- **Compile:** resolution, treatment, titles, music upload/preview/levels, generate, stage progress, errors/retry, preview, publish/unpublish, download. Publication is manual; premiere time also gates guest visibility.
+- **Notes:** approve scrapbook visibility and select film overlays. Selecting a sealed capsule note for a film can reveal its contents in that film; this control says so explicitly.
 - **Keepsakes:** real-URL QR, printable invite, metadata export, written-message export. Use `renderer/backup.py` for all approved originals. A bulk ZIP server job is not implemented.
 
 ## Testing
@@ -146,10 +148,10 @@ Illustrative event sizing: 20 people × 10 clips × 15 MB = 3 GB originals. Allo
 - Render failed: check trims, free runner disk/memory, valid soundtrack, and worker execution limits; retry the failed job. Reduce resolution if needed. Immutable snapshots mean changed decisions need a new render.
 - No gallery footage: processing and host approval both need to finish. Guests never see pending/rejected clips.
 - A film is complete but hidden: publish it, then check `premiereAt` in Manila time. Owner preview remains available before premiere.
-- A 401/403: use the correct event or organizer login; platform-private audience adds its own access gate.
-- Browser-specific testing remains necessary: synthetic HEVC proves server conversion, not every device's camera picker or browser preview.
+- A 401/403: unlock the premiere or sign into Chezka’s desk, as appropriate. Public uploads need no access code.
+- Browser-specific testing remains necessary: synthetic HEVC proves server conversion, not every device’s in-page recorder or browser preview.
 - No offline cache of private media is installed. The web manifest supports installation where the browser allows it, but offline upload/background camera recording is not implemented.
 
 ## Third-party notices
 
-`vendor/qrcode.cjs`: qrcode-generator 1.4.4, Copyright Kazuhiko Arase, MIT license (header retained in source). FFmpeg is an external GPL/LGPL tool installed separately, not committed to this repository. Fonts are served from Google Fonts; font licenses apply. Mood-board imagery is supplied by the organizer and is used as the visual reference asset.
+`vendor/qrcode.cjs`: qrcode-generator 1.4.4, Copyright Kazuhiko Arase, MIT license (header retained in source). FFmpeg is an external GPL/LGPL tool installed separately, not committed to this repository. Fonts are served from Google Fonts; font licenses apply. The organizer’s mood board was used as a visual reference; its raster image was removed from the served site.

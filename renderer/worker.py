@@ -48,7 +48,27 @@ def info(path):
     width, height = int(video['width']), int(video['height'])
     if round(rotation) % 180:
         width, height = height, width
-    duration = float(p.get('format', {}).get('duration') or video.get('duration') or 0)
+    try:
+        duration = float(p.get('format', {}).get('duration') or video.get('duration') or 0)
+    except (TypeError, ValueError):
+        duration = 0
+    # Browser MediaRecorder WebM often omits a finalized container duration.
+    # Read packet timestamps instead of rejecting otherwise valid recordings.
+    if not math.isfinite(duration) or duration <= 0:
+        packets = json.loads(run(['ffprobe', '-v', 'error', '-select_streams', 'v:0',
+                                  '-show_entries', 'packet=pts_time,duration_time',
+                                  '-of', 'json', path])).get('packets', [])
+        times = []
+        for packet in packets:
+            try:
+                stamp = float(packet['pts_time'])
+                length = float(packet.get('duration_time') or 0)
+                if math.isfinite(stamp) and math.isfinite(length):
+                    times.append((stamp, length))
+            except (KeyError, ValueError, TypeError):
+                continue
+        if times:
+            duration = max(stamp+max(length,1/30) for stamp,length in times)-min(stamp for stamp,_ in times)
     if not math.isfinite(duration) or duration <= 0:
         raise ValueError('The video has no valid duration.')
     if width * height > 8192 * 8192 or duration > 601:

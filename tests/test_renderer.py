@@ -56,5 +56,19 @@ class RendererTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 r.info(p)
 
+    def test_live_webm_without_container_duration(self):
+        with tempfile.TemporaryDirectory() as td:
+            previous=Path.cwd()
+            os.chdir(td)
+            try:
+                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=360x640:rate=30','-t','1.1','-c:v','libvpx-vp9','-live','1','recorded.webm'])
+                self.assertFalse(r.probe('recorded.webm')['format'].get('duration'))
+                self.assertGreater(r.info('recorded.webm')['duration'],1)
+                r.normalize('recorded.webm',Path(td)/'prepared.mp4',crop=True)
+                self.assertEqual(r.info('prepared.mp4')['width'],1280)
+                r.run(['ffmpeg','-v','error','-i','prepared.mp4','-f','null','-'])
+            finally:
+                os.chdir(previous)
+
 if __name__=='__main__':
     unittest.main()
