@@ -19,6 +19,13 @@ FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'
 SANS = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 PART = 8 * 1024 * 1024
 
+def fonts():
+    if os.name == 'nt':
+        shutil.copyfile(Path(os.environ['WINDIR'])/'Fonts/georgia.ttf', 'serif.ttf')
+        shutil.copyfile(Path(os.environ['WINDIR'])/'Fonts/arial.ttf', 'sans.ttf')
+        return 'serif.ttf', 'sans.ttf'
+    return FONT, SANS
+
 def run(args):
     p = subprocess.run([str(x) for x in args], capture_output=True, text=True)
     if p.returncode:
@@ -56,6 +63,7 @@ def encode_args():
             '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart']
 
 def normalize(src, dst, resolution=720, crop=False, start=0, end=None, warm=False, grain=False, caption=None, original_volume=1):
+    serif, sans = fonts()
     meta = info(src)
     seconds = (float(end) if end is not None else meta['duration']) - float(start)
     if seconds <= 0 or start < 0 or float(start) + seconds > meta['duration'] + .25:
@@ -74,7 +82,7 @@ def normalize(src, dst, resolution=720, crop=False, start=0, end=None, warm=Fals
     if caption:
         text_path = Path(dst).with_suffix('.caption.txt')
         text_path.write_text(textwrap.fill(caption, 65), encoding='utf-8')
-        vf += [f"drawtext=fontfile={SANS}:textfile={text_path.name}:expansion=none:fontsize={int(h*.027)}:fontcolor=0xf7f1e1:box=1:boxcolor=0x25251acc:boxborderw=16:x=(w-tw)/2:y=h-th-40:enable='between(t,0,4)'"]
+        vf += [f"drawtext=fontfile={sans}:textfile={text_path.name}:expansion=none:fontsize={int(h*.027)}:fontcolor=0xf7f1e1:box=1:boxcolor=0x25251acc:boxborderw=16:x=(w-tw)/2:y=h-th-40:enable='between(t,0,4)'"]
     args = ['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-threads', '2', '-ss', start, '-i', src]
     if not meta['audio']:
         args += ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']
@@ -85,12 +93,13 @@ def normalize(src, dst, resolution=720, crop=False, start=0, end=None, warm=Fals
     return target
 
 def title_card(dst, text, seconds, resolution):
+    serif, sans = fonts()
     w, h = (1920, 1080) if resolution == 1080 else (1280, 720)
     text_path = Path(dst).with_suffix('.txt')
     # Explicit wrap keeps title cards within the frame at both output sizes.
     text = '\n\n'.join(textwrap.fill(p, 51) for p in text.split('\n\n'))
     text_path.write_text(text, encoding='utf-8')
-    vf = f"drawtext=fontfile={FONT}:textfile={text_path.name}:expansion=none:fontsize={int(h*.037)}:fontcolor=0xf7f1e1:line_spacing=15:x=(w-tw)/2:y=(h-th)/2,fade=t=in:d=.5,fade=t=out:st={seconds-.5}:d=.5"
+    vf = f"drawtext=fontfile={serif}:textfile={text_path.name}:expansion=none:fontsize={int(h*.037)}:fontcolor=0xf7f1e1:line_spacing=15:x=(w-tw)/2:y=(h-th)/2,fade=t=in:d=.5,fade=t=out:st={seconds-.5}:d=.5"
     run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', f'color=c=0x3f402a:s={w}x{h}:r=30',
          '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', seconds, '-vf', vf, *encode_args(), dst])
     return seconds

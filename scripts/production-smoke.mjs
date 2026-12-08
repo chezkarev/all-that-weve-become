@@ -1,0 +1,22 @@
+import {readFileSync} from 'node:fs';
+const credentials=JSON.parse(readFileSync('.local/credentials.json','utf8'));
+const input=await new Promise((resolve,reject)=>{let s='';const tty=process.stdin.isTTY;if(tty){process.stdin.setRawMode(true);console.error('Ready for service-access JSON on stdin (input is hidden).');}process.stdin.setEncoding('utf8');process.stdin.on('data',c=>{s+=c;if(s.includes('\n')||s.includes('\r')){if(tty)process.stdin.setRawMode(false);process.stdin.pause();resolve(s);}});});
+const {serviceToken,base='https://all-that-weve-become.unhurriedmesa16.chatgpt.site'}=JSON.parse(input);
+const headers=serviceToken?{'OAI-Sites-Authorization':'Bearer '+serviceToken}:{};
+async function request(path,options={}){const r=await fetch(base+path,{...options,redirect:'manual',headers:{...headers,...options.headers}});const raw=await r.text();let data;try{data=JSON.parse(raw);}catch{data={body:raw.slice(0,100)};}return{status:r.status,data,cookie:r.headers.get('set-cookie')?.split(';')[0]};}
+const out={};
+out.home=(await request('/')).status;
+const publicSession=await request('/api/session');out.session={status:publicSession.status,role:publicSession.data.role};
+out.anonymousGallery=(await request('/api/gallery')).status;
+out.anonymousAdmin=(await request('/api/admin/state')).status;
+out.qr=(await request('/qr.svg')).status;
+const login=await request('/api/login',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({role:'guest',code:credentials.GUEST_CODE})});
+out.guestLogin=login.status;
+out.guestGallery=(await request('/api/gallery',{headers:{Cookie:login.cookie}})).status;
+out.guestAdmin=(await request('/api/admin/state',{headers:{Cookie:login.cookie}})).status;
+const admin=await request('/api/login',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({role:'admin',code:credentials.ADMIN_PASSWORD})});out.organizerLogin=admin.status;
+const adminState=await request('/api/admin/state',{headers:{Cookie:admin.cookie}});out.organizerDesk=adminState.status;
+out.databaseReady=adminState.status===200&&Array.isArray(adminState.data.videos);
+out.crossOrigin=(await request('/api/messages',{method:'POST',headers:{Origin:'https://outside.example',Cookie:login.cookie,'Content-Type':'application/json'},body:JSON.stringify({body:'This must be rejected.'})})).status;
+console.log(JSON.stringify(out,null,2));
+if(out.home!==200||out.guestLogin!==200||out.guestAdmin!==403||out.organizerDesk!==200||out.anonymousGallery!==401||out.crossOrigin!==403)process.exitCode=1;

@@ -56,7 +56,7 @@ The Site's public URL exposes its public landing page and login form. Guest medi
 
 Guests enter the shared code without registration. Organizers use `/#/admin` and their separate password. The organizer desk can change the guest code; only a one-way hash of the replacement is stored in D1. Existing signed sessions remain valid for up to seven days after a guest-code change; to revoke all sessions immediately, rotate `SESSION_SECRET` and redeploy. Rotate organizer and machine credentials through encrypted environment settings; do not paste them into issues or chats. Existing organizer sessions also need `SESSION_SECRET` rotation for immediate revocation.
 
-Sites platform access is independent of event authentication. Owner-private Sites require platform sign-in/service access as well. Production should use a public landing-page audience with application-level event protection so friends need only their gathering code. Preserve Sites-provided authentication headers if adding host identity integration later; do not trust client-supplied roles.
+Sites platform access is independent of event authentication. **The owner explicitly chose to keep the entire Site owner-private.** The deployed URL and QR therefore require owner platform access as well; a gathering code alone does not grant platform access to friends. Future friend access requires a separately authorized audience/collaborator change. The underlying application can protect a public landing-page audience with event authentication if the owner later chooses that arrangement. Preserve Sites-provided authentication headers if adding host identity integration later; do not trust client-supplied roles.
 
 ## Database and storage setup
 
@@ -103,6 +103,8 @@ python3 renderer/worker.py work
 ```
 
 The `work` command drains up to 100 jobs or 45 minutes and exits. An external always-on service can invoke it repeatedly. It must stay online throughout the event if GitHub Actions remains disabled.
+
+Set Sites `PROCESSING_ENABLED=true` only after a permanent worker or enabled hosted schedule has actually been verified. Until then, the organizer desk displays a setup notice; it does not present queued requests as active rendering.
 
 ## Source deployment
 
