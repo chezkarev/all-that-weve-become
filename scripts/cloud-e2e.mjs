@@ -55,6 +55,7 @@ if(mode==='upload'){
   console.log('Approved clips, reordered and trimmed; tested sealed messages, original restrictions, music upload and idempotent film queuing.');
  }else if(mode==='verify'){
   const s=(await request('/api/admin/state')).data,j=s.jobs.find(j=>j.id===record.film);assert.ok(j);assert.equal(j.status,'complete',j.log);assert.ok(j.duration>20);
+  if(j.published)await request('/api/admin/jobs/'+j.id,{method:'PUT',data:{published:false}});
   await request('/api/films/'+j.id,{role:'guest',expect:404});
   await request('/api/admin/jobs/'+j.id,{method:'PUT',data:{published:true}});
   const gallery=(await request('/api/gallery',{role:'guest'})).data;assert.equal(gallery.film.id,j.id);
