@@ -20,7 +20,7 @@ class RendererTest(unittest.TestCase):
                 # Different frame rates, dimensions, audio presence and containers.
                 r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=640x360:rate=24','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t','1.6','-c:v','libx264','-c:a','aac','landscape.mp4'])
                 r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=360x640:rate=25','-t','1.2','-c:v','libvpx-vp9','-an','portrait.webm'])
-                r.run(['ffmpeg','-y','-v','error','-i','landscape.mp4','-c','copy','-metadata:s:v:0','rotate=90','rotated.mov'])
+                r.run(['ffmpeg','-y','-v','error','-display_rotation:v:0','90','-i','landscape.mp4','-c','copy','rotated.mov'])
                 self.assertGreater(r.info('rotated.mov')['height'],r.info('rotated.mov')['width'])
                 sources=['landscape.mp4','portrait.webm','rotated.mov']
                 for i,s in enumerate(sources):
@@ -43,7 +43,7 @@ class RendererTest(unittest.TestCase):
                 # Actually decode the final output instead of trusting metadata alone.
                 r.run(['ffmpeg','-v','error','-i',folder/'film.mp4','-f','null','-'])
                 # HEVC in an iPhone-style MOV container, then decode and normalize.
-                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=320x180:rate=30','-t','.8','-c:v','libx265','-x265-params','pools=1:frame-threads=1','-tag:v','hvc1','hevc.mov'])
+                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=320x180:rate=30','-t','0.8','-c:v','libx265','-x265-params','pools=1:frame-threads=1','-tag:v','hvc1','hevc.mov'])
                 r.normalize('hevc.mov',folder/'hevc.mp4',resolution=1080)
                 self.assertEqual(r.info(folder/'hevc.mp4')['width'],1920)
             finally:

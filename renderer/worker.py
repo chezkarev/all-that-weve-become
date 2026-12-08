@@ -99,7 +99,7 @@ def title_card(dst, text, seconds, resolution):
     # Explicit wrap keeps title cards within the frame at both output sizes.
     text = '\n\n'.join(textwrap.fill(p, 51) for p in text.split('\n\n'))
     text_path.write_text(text, encoding='utf-8')
-    vf = f"drawtext=fontfile={serif}:textfile={text_path.name}:expansion=none:fontsize={int(h*.037)}:fontcolor=0xf7f1e1:line_spacing=15:x=(w-tw)/2:y=(h-th)/2,fade=t=in:d=.5,fade=t=out:st={seconds-.5}:d=.5"
+    vf = f"drawtext=fontfile={serif}:textfile={text_path.name}:expansion=none:fontsize={int(h*.037)}:fontcolor=0xf7f1e1:line_spacing=15:x=(w-tw)/2:y=(h-th)/2,fade=t=in:d=0.5,fade=t=out:st={seconds-.5}:d=0.5"
     run(['ffmpeg', '-y', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', f'color=c=0x3f402a:s={w}x{h}:r=30',
          '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', seconds, '-vf', vf, *encode_args(), dst])
     return seconds
@@ -191,11 +191,14 @@ class Client:
     def download(self, key, target):
         # Stream originals to disk. No single large file is held in worker memory.
         path = self.endpoint('source')+'?'+urllib.parse.urlencode({'key': key})
-        headers = {'Authorization': 'Bearer '+self.token, 'X-Job-Lease': self.job['lease_token']}
+        headers = {'Authorization': 'Bearer '+self.token, 'X-Job-Lease': self.job['lease_token'], 'User-Agent': 'Friendsgiving-renderer/1'}
         if os.environ.get('OAI_SITES_SERVICE_TOKEN'):
             headers['OAI-Sites-Authorization'] = 'Bearer '+os.environ['OAI_SITES_SERVICE_TOKEN']
-        with urllib.request.urlopen(urllib.request.Request(self.base+path, headers=headers), timeout=180) as response, open(target, 'wb') as f:
-            shutil.copyfileobj(response, f)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.base+path, headers=headers), timeout=180) as response, open(target, 'wb') as f:
+                shutil.copyfileobj(response, f)
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f'Private source retrieval failed ({e.code}): {e.read(2000).decode(errors="replace")}') from None
 
     def upload(self, path, kind):
         init = self.request(self.endpoint(f'assets/{kind}/init'), {}, 'POST')

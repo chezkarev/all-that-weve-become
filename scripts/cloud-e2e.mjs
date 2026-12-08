@@ -33,7 +33,10 @@ if(mode==='upload'){
  console.log('Four concurrent uploads saved to cloud storage and queued for real processing.');
 }else{
  const record=JSON.parse(readFileSync(recordPath,'utf8'));
- if(mode==='moderate'){
+ if(mode==='retry'){
+  const s=(await request('/api/admin/state')).data;
+  for(const jid of record.jobs){const j=s.jobs.find(x=>x.id===jid);if(j?.status==='failed'){await request('/api/admin/jobs/'+jid,{method:'PUT',data:{retry:true}});console.log('Requeued a failed synthetic job.');}}
+ }else if(mode==='moderate'){
   const s=(await request('/api/admin/state')).data;
   for(const [order,vid] of record.videos.entries()){
    const v=s.videos.find(x=>x.id===vid);assert.ok(v);assert.equal(v.status,'pending',v.error||'Video has not completed processing.');assert.ok(v.processed&&v.thumbnail);assert.ok(v.duration>0);

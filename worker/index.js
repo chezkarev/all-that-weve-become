@@ -75,9 +75,10 @@ async function media(req,env,key,download=false){
  if(!key)fail('Media is not ready.',404);
  const obj=await env.BUCKET.get(key,{range:req.headers});if(!obj)fail('Media not found.',404);
  const h=new Headers({'Cache-Control':'private, no-store','Accept-Ranges':'bytes','X-Content-Type-Options':'nosniff'});obj.writeHttpMetadata(h);h.set('ETag',obj.httpEtag);
- if(obj.range){h.set('Content-Range',`bytes ${obj.range.offset}-${obj.range.offset+obj.range.length-1}/${obj.size}`);h.set('Content-Length',String(obj.range.length));}else h.set('Content-Length',String(obj.size));
+ const range=req.headers.has('range')?obj.range:null;
+ if(range){h.set('Content-Range',`bytes ${range.offset}-${range.offset+range.length-1}/${obj.size}`);h.set('Content-Length',String(range.length));}else h.set('Content-Length',String(obj.size));
  if(download)h.set('Content-Disposition',`attachment; filename="${key.split('/').pop()}"`);
- return new Response(req.method==='HEAD'?null:obj.body,{status:obj.range?206:200,headers:h});
+ return new Response(req.method==='HEAD'?null:obj.body,{status:range?206:200,headers:h});
 }
 async function api(req,env,u){
  if(!env.DB||!env.BUCKET||!env.SESSION_SECRET)fail('The gathering is not configured yet.',503);
