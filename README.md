@@ -8,7 +8,7 @@ The visual system follows the supplied garden-party mood board: Old Lace `#F7F1E
 
 - Website: https://all-that-weve-become.unhurriedmesa16.chatgpt.site
 - Organizer: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/#/admin
-- Source: https://github.com/chezkarev/all-that-weve-become (private)
+- Source: https://github.com/chezkarev/all-that-weve-become (public; no event media or credentials)
 - Printable invitation: `/invite.html`; QR asset: `/qr.svg`
 
 An address here is configuration, not evidence of deployment. See `VERIFICATION.md` for observed deployment/test results and unresolved requirements.
@@ -56,7 +56,7 @@ The Site's public URL exposes its public landing page and login form. Guest medi
 
 Guests enter the shared code without registration. Organizers use `/#/admin` and their separate password. The organizer desk can change the guest code; only a one-way hash of the replacement is stored in D1. Existing signed sessions remain valid for up to seven days after a guest-code change; to revoke all sessions immediately, rotate `SESSION_SECRET` and redeploy. Rotate organizer and machine credentials through encrypted environment settings; do not paste them into issues or chats. Existing organizer sessions also need `SESSION_SECRET` rotation for immediate revocation.
 
-Sites platform access is independent of event authentication. **The owner explicitly chose to keep the entire Site owner-private.** The deployed URL and QR therefore require owner platform access as well; a gathering code alone does not grant platform access to friends. Future friend access requires a separately authorized audience/collaborator change. The underlying application can protect a public landing-page audience with event authentication if the owner later chooses that arrangement. Preserve Sites-provided authentication headers if adding host identity integration later; do not trust client-supplied roles.
+Sites platform access is independent of event authentication. **The owner explicitly authorized a public website and public GitHub source.** Friends can open the deployed URL or QR without a ChatGPT account, then enter the gathering code supplied privately by the host. Gallery videos, notes and uploads still require an event session; organizer operations require the separate organizer password. The gathering code and organizer password are never committed to the public source. Preserve Sites-provided authentication headers if adding host identity integration later; do not trust client-supplied roles.
 
 ## Database and storage setup
 
@@ -93,18 +93,18 @@ Organizer music is privately stored and optional. Music loops, fades in/out, fol
 
 Manual Generate Compilation queues a render immediately. Without `GITHUB_DISPATCH_TOKEN`, run **Private media worker → Run workflow** in GitHub, or wait for cron. An optional **fine-grained, repository-only** Actions-write credential enables immediate dispatch from uploads and the organizer button; a broad personal token is deliberately not configured. A queue acknowledgment is not a claim that rendering has started.
 
-Set encrypted GitHub repository secrets `SITE_URL`, `WORKER_TOKEN`, and optionally `OAI_SITES_SERVICE_TOKEN` if the platform audience is private. `node scripts/configure-github-secrets.mjs` securely passes the first two through stdin to authenticated `gh`. The workflow prints no credentials or private captions. Job failure details live in the protected organizer desk. GitHub source remains private.
+Set encrypted GitHub repository secrets `SITE_URL`, `WORKER_TOKEN`, and optionally `OAI_SITES_SERVICE_TOKEN` if the platform audience is private. `node scripts/configure-github-secrets.mjs` securely passes the first two through stdin to authenticated `gh`. The workflow prints no credentials or private captions. Job failure details live in the protected organizer desk. Source and workflow logs are public; uploaded media and encrypted secrets remain private.
 
-**Spending gate:** hosted Actions may be disabled until the owner confirms a $0 budget with “stop usage when budget is reached.” Do not enable the workflows or dispatch hosted jobs until this is verified. There is no renderer activity while repository Actions is disabled. A local worker can still process cloud jobs:
+**Hosted processing:** Actions is enabled using standard `ubuntu-latest` runners in the now-public repository. [GitHub documents standard hosted runner usage as free for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage). These workflows do not upload Actions artifacts or configure paid caches or larger runners. If the source is made private again, disable hosted workflows until a blocking $0 usage budget and included quota are verified. A local worker remains available:
 
 ```sh
 # Inject SITE_URL and WORKER_TOKEN from a secret manager, not shell history.
 python3 renderer/worker.py work
 ```
 
-The `work` command drains up to 100 jobs or 45 minutes and exits. An external always-on service can invoke it repeatedly. It must stay online throughout the event if GitHub Actions remains disabled.
+The `work` command drains up to 100 jobs or 45 minutes and exits. GitHub invokes it through the configured hourly schedule independently of the organizer's browser. A separate always-on host is an alternative if more frequent processing is needed.
 
-Set Sites `PROCESSING_ENABLED=true` only after a permanent worker or enabled hosted schedule has actually been verified. Until then, the organizer desk displays a setup notice; it does not present queued requests as active rendering.
+Sites `PROCESSING_ENABLED=true` reflects the enabled and verified hosted workflow. If that workflow is disabled, set this flag to false and redeploy so the organizer desk accurately shows the setup notice. Queued requests are never presented as active rendering.
 
 ## Source deployment
 
@@ -132,7 +132,7 @@ Security tests use a real temporary SQLite database and filesystem storage adapt
 
 ## Costs and limits
 
-No paid plan is provisioned by this project. Sites hosting/storage are provided by the connected Sites service; account/platform limits apply and are not exposed here as a guaranteed free allocation. GitHub Actions includes a plan-dependent quota for private repos; hourly polling alone is roughly 744 job starts in a 31-day month, plus upload/render work. Confirm the owner's quota and a blocking $0 budget. The app does not configure a payment method or guarantee that external provider budgets are already safe.
+No paid plan is provisioned by this project. Sites hosting/storage are provided by the connected Sites service; account/platform limits apply and are not exposed here as a guaranteed free allocation. Standard GitHub-hosted runner usage is free in this public repository; hourly polling is roughly 744 starts in a 31-day month, plus manual runs. Larger runners and optional storage products have separate billing and are not configured. If the repository becomes private, verify its included quota and a blocking $0 budget before running workflows. The app does not configure a payment method or guarantee external storage/bandwidth allowances.
 
 Illustrative event sizing: 20 people × 10 clips × 15 MB = 3 GB originals. Allow 1–3 GB for processed clips, thumbnail overhead, and multiple films, depending on footage/bitrate. A few hundred clips, 4K sources, HEVC decoding and full-HD crossfades can take substantial CPU time. 720p is the lower-resource option. The original-upload budget is not a complete hard cloud-billing cap. Confirm provider storage/bandwidth limits before inviting many guests.
 
@@ -141,7 +141,7 @@ Illustrative event sizing: 20 people × 10 clips × 15 MB = 3 GB originals. Allo
 - Export the metadata index and written notes, download final films and approved originals. Store private backups independently of Sites/GitHub and verify file sizes; `renderer/backup.py` does this for original clips.
 - Never force-push over unrelated history or delete an original without a backup. Finished films survive source deletion and regeneration; source restoration requires your independent backup.
 - Upload stalls: keep/reopen the same device session, reselect the same file, and retry. Smaller clips help unstable connections. An expired/replaced guest session needs a new upload.
-- “Processing” stays visible: confirm the worker is running, repository Actions is enabled within a verified free budget, and its encrypted secrets match Sites. Without immediate dispatch, hourly polling is expected.
+- “Processing” stays visible: confirm repository Actions is enabled on the public source, the standard Linux workflow is running, and its encrypted secrets match Sites. Without immediate dispatch, hourly polling is expected.
 - A failed clip: see protected worker notes, then retry or replace the original. Unsupported codecs are reported by FFmpeg. Test a real iPhone/Android clip before the event.
 - Render failed: check trims, free runner disk/memory, valid soundtrack, and worker execution limits; retry the failed job. Reduce resolution if needed. Immutable snapshots mean changed decisions need a new render.
 - No gallery footage: processing and host approval both need to finish. Guests never see pending/rejected clips.
