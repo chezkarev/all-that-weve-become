@@ -1,0 +1,60 @@
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+spec=importlib.util.spec_from_file_location('renderer',Path(__file__).parents[1]/'renderer/worker.py')
+r=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(r)
+
+@unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'),'FFmpeg and ffprobe are required')
+class RendererTest(unittest.TestCase):
+    def test_mixed_sources_crossfades_titles_music_and_rotation(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td)
+            previous=Path.cwd()
+            os.chdir(folder)
+            try:
+                # Different frame rates, dimensions, audio presence and containers.
+                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=640x360:rate=24','-f','lavfi','-i','sine=frequency=440:sample_rate=44100','-t','1.6','-c:v','libx264','-c:a','aac','landscape.mp4'])
+                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=360x640:rate=25','-t','1.2','-c:v','libvpx-vp9','-an','portrait.webm'])
+                r.run(['ffmpeg','-y','-v','error','-i','landscape.mp4','-c','copy','-metadata:s:v:0','rotate=90','rotated.mov'])
+                self.assertGreater(r.info('rotated.mov')['height'],r.info('rotated.mov')['width'])
+                sources=['landscape.mp4','portrait.webm','rotated.mov']
+                for i,s in enumerate(sources):
+                    r.normalize(s,folder/f'n{i}.mp4',resolution=720,crop=i==1,warm=True,grain=True,caption='A friend · Our little moment')
+                    meta=r.info(folder/f'n{i}.mp4')
+                    self.assertEqual((meta['width'],meta['height']),(1280,720))
+                    self.assertTrue(meta['audio'])
+                r.title_card(folder/'title.mp4',"ALL THAT WE'VE BECOME\n\nA little collection of us.",1.5,720)
+                r.join([folder/'title.mp4']+[folder/f'n{i}.mp4' for i in range(3)],folder/'joined.mp4',folder)
+                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','sine=frequency=220:sample_rate=48000','-t','2','music.wav'])
+                r.mix_music(folder/'joined.mp4',folder/'music.wav',folder/'film.mp4',.15)
+                p=r.probe(folder/'film.mp4')
+                v=next(s for s in p['streams'] if s['codec_type']=='video')
+                a=next(s for s in p['streams'] if s['codec_type']=='audio')
+                self.assertEqual(v['codec_name'],'h264')
+                self.assertEqual(v['r_frame_rate'],'30/1')
+                self.assertEqual(a['codec_name'],'aac')
+                self.assertEqual(a['sample_rate'],'48000')
+                self.assertGreater(float(p['format']['duration']),3)
+                # Actually decode the final output instead of trusting metadata alone.
+                r.run(['ffmpeg','-v','error','-i',folder/'film.mp4','-f','null','-'])
+                # HEVC in an iPhone-style MOV container, then decode and normalize.
+                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=320x180:rate=30','-t','.8','-c:v','libx265','-x265-params','pools=1:frame-threads=1','-tag:v','hvc1','hevc.mov'])
+                r.normalize('hevc.mov',folder/'hevc.mp4',resolution=1080)
+                self.assertEqual(r.info(folder/'hevc.mp4')['width'],1920)
+            finally:
+                os.chdir(previous)
+
+    def test_invalid_source_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'not-a-video.mp4'
+            p.write_text('not a media file')
+            with self.assertRaises(RuntimeError):
+                r.info(p)
+
+if __name__=='__main__':
+    unittest.main()

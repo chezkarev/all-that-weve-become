@@ -1,0 +1,24 @@
+name: Private media worker
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: friendsgiving-private-worker
+  cancel-in-progress: false
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install video tools
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Process private uploads and due compilations
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
+          OAI_SITES_SERVICE_TOKEN: ${{ secrets.OAI_SITES_SERVICE_TOKEN }}
+        run: python3 renderer/worker.py work
