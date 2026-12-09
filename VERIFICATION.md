@@ -2,7 +2,7 @@
 
 Updated on 9 December 2026. The new code is committed and pushed as `821af6671be341c62cc00b7cf20a86e359762eb8`. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48111261536) passes all 20 Node checks, build and three FFmpeg tests. Local browser QA also passes.
 
-**Publication of this update is blocked by the Sites connection.** Source synchronization and saving version 5 succeeded, but subsequent edit/version calls return “Sites project not found”; the connected account lists no owned/editable Sites. The existing public URL still serves the earlier release, with the previous gathering-code gate. Reconnecting did not restore editing access. Resume with the same Site identity and saved version; do not create a replacement Site or assume the new code is live.
+**Published successfully on 9 December 2026.** Sites owner access was restored and saved version 5 deployed at https://all-that-weve-become.unhurriedmesa16.chatgpt.site. The deployed source is `821af6671be341c62cc00b7cf20a86e359762eb8`, using encrypted environment revision 3. The website remains public. Publication and live HTTP checks passed.
 
 The new build removes the general code, opens the public upload checklist, protects only the premiere with its separate code and requires Chezka’s password plus explicit compilation approval. The website and GitHub source remain public as authorized. GitHub-hosted processing is enabled on standard Linux runners.
 
@@ -15,7 +15,7 @@ The new build removes the general code, opens the public upload checklist, prote
 - Approved clips and the completed film survived application redeployment. A new guest login could still retrieve the approved gallery and film.
 - Runtime secrets are encrypted in Sites. GitHub has encrypted `SITE_URL`, `WORKER_TOKEN`, and `OAI_SITES_SERVICE_TOKEN` secrets. No credential, media upload or generated film is tracked in Git.
 - No paid subscription was created. Repository Actions is enabled using standard `ubuntu-latest` runners, which [GitHub documents as free for public repositories](https://docs.github.com/en/actions/concepts/billing-and-usage). These workflows configure no paid larger runners, artifact uploads or caches.
-- Public HTTP checks without platform credentials passed: home and QR 200, anonymous gallery 200, admin 401, code-free upload session 200, guest gallery 200, guest admin 403, organizer login/desk 200 and cross-origin write 403. Friends need no ChatGPT sign-in. The updated production smoke test is prepared but cannot run successfully until publication is restored.
+- Public HTTP checks without platform credentials passed: home and QR 200, anonymous gallery 200, admin 401, code-free upload session 200, guest gallery 200, guest admin 403, organizer login/desk 200 and cross-origin write 403. Friends need no ChatGPT sign-in. Premiere metadata and direct film bytes returned 401 before unlock; the configured premiere code unlocked successfully. Choosing Chezka did not grant admin access. Organizer authentication passed, an unconfirmed compilation returned 409, and cross-origin writes returned 403. No platform bypass token was used.
 - [GitHub Linux CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48098848433) passed all 15 backend tests, build and both real FFmpeg tests. [The hosted worker](https://github.com/chezkarev/all-that-weve-become/actions/runs/48099477313) processed four actual synthetic cloud uploads successfully.
 
 ## Backend and scheduling checks
@@ -46,9 +46,15 @@ A second end-to-end run used the [GitHub-hosted Linux renderer](https://github.c
 
 Synthetic source clips, playback copies, thumbnails, test film, jobs and messages were removed; event settings were restored. The gallery and premiere contain no test memories or published test film. Disabling music preserves its source object by design, so the small unused synthetic sine-wave soundtrack may remain unreferenced in storage. No personal footage was uploaded.
 
+## Updated recorder check in production
+
+A saved 1.4177-second browser recording with real H.264 video and AAC audio was uploaded to production without a code. Its public contributor and category checklists updated from the completed original; pending video playback remained hidden. The [hosted worker](https://github.com/chezkarev/all-that-weve-become/actions/runs/48234815670) successfully processed it, produced a 1280×720 playback copy and thumbnail, and left it awaiting Chezka’s moderation. Compilation without explicit approval was rejected. The disposable original, playback copy, thumbnail and job were removed, restoring the public counts. No event film was compiled during this check.
+
+The deployed HTML, main script, recorder and stylesheet return 200. The removed mood-board photo returns 404.
+
 ## QR check
 
-An independent ZXing decoder read the generated QR matrix and confirmed the exact deployed origin. The SVG is printable; `/invite.html` provides an invitation layout. The QR contains no credential and opens the existing public URL. The new build opens the upload page directly; the earlier deployed release still asks for its gathering code until publication completes.
+An independent ZXing decoder read the generated QR matrix and confirmed the exact deployed origin. The SVG is printable; `/invite.html` provides an invitation layout. The QR contains no credential and opens the public upload page directly. Only the premiere asks for its separate code.
 
 ## Remaining blockers and limitations
 
