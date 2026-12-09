@@ -1,5 +1,5 @@
-import {formatTime} from './recorder.js?v=frame7';
-import {mountCapture,unmountCapture,captureBusy} from './capture.js?v=frame7';
+import {formatTime} from './recorder.js?v=rotate8';
+import {mountCapture,unmountCapture,captureBusy} from './capture.js?v=rotate8';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S={session:null,gallery:null,admin:null,name:localStorage.getItem('memory-person')||'',tab:'clips',selected:new Set()};

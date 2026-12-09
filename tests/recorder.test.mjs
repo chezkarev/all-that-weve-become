@@ -10,7 +10,7 @@ test('recorder only chooses video containers the browser actually supports',()=>
 test('camcorder labels include contributor, prompt, elapsed timer, event and Manila clock',()=>{const labels=frameLabels({name:'Pau',prompt:'Around the Table',elapsed:14,date:new Date('2026-12-09T05:16:30Z')});assert.equal(labels.name,'Pau');assert.equal(labels.prompt,'Around the Table');assert.equal(labels.timer,'00:14');assert.equal(labels.clock,'13:16:30');assert.equal(labels.title,'LEFTOVERS FRIENDSGIVING 2026');assert.match(VINTAGE_FILTER,/sepia/);});
 
 
-test('fullscreen uses actual viewport dimensions instead of faking sensor rotation',async()=>{const {landscapeViewport}=await import('../public/camera-viewport.js');assert.deepEqual(landscapeViewport(390,844),{width:390,height:844,rotated:false});assert.deepEqual(landscapeViewport(844,390),{width:844,height:390,rotated:false});});
+test('fullscreen rotates the display to landscape without changing media dimensions',async()=>{const {landscapeViewport}=await import('../public/camera-viewport.js');assert.deepEqual(landscapeViewport(390,844),{width:844,height:390,rotated:true});assert.deepEqual(landscapeViewport(844,390),{width:844,height:390,rotated:false});});
 test('automatic landscape requests native locking and handles unsupported phones',async()=>{const {requestLandscape}=await import('../public/camera-viewport.js');let requested;assert.equal(await requestLandscape({lock:async mode=>{requested=mode;}}),true);assert.equal(requested,'landscape');assert.equal(await requestLandscape({lock:async()=>{throw Error('Unsupported');}}),false);assert.equal(await requestLandscape({}),false);});
 
 

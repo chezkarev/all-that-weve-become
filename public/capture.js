@@ -1,5 +1,5 @@
-import {MemoryRecorder,formatTime} from './recorder.js?v=frame7';
-import {CameraViewport} from './camera-viewport.js?v=frame7';
+import {MemoryRecorder,formatTime} from './recorder.js?v=rotate8';
+import {CameraViewport} from './camera-viewport.js?v=rotate8';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let active;

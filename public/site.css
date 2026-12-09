@@ -65,3 +65,6 @@
 
 /* Match the recorded 16:9 center crop, including portrait camera buffers. */
 .camera-live .live-preview{object-fit:cover;object-position:center}
+
+/* Rotate the whole viewfinder to match a sideways phone with a portrait-locked browser. */
+.camcorder.is-expanded.is-rotated{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center}

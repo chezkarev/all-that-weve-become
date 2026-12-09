@@ -2,6 +2,12 @@
 
 Updated on 9 December 2026. Matching landscape preview/recording framing is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site. The protected editor remains https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites saved version 11 deployed from source `fd05252637ba1abd58ff281f85701f27fb894e14`, environment revision 3. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48338762946) passes all 41 Node tests, build and three FFmpeg tests.
 
+## Rotated fullscreen display
+
+The user confirmed the actual recording is landscape and requested rotation of the portrait-looking display. Fullscreen now rotates the complete viewfinder 90 degrees when the browser remains in a portrait viewport, swapping its display dimensions so the camera, Record control, labels and bottom picker fit together. Native landscape locking remains preferred; if the viewport becomes wide, the CSS rotation is removed. The recorder uses the same existing 1280×720 media pixels and framing. Fullscreen's rotated layout is recordable even when the browser's orientation media query remains portrait.
+
+41 Node checks pass, including swapped portrait display geometry, unchanged wide geometry, native lock sequencing and cleanup, plus existing recording and access checks. Browser QA confirms a 390×844 portrait viewport displays an internally 844×390 viewfinder rotated 90°, with Record fitting inside and no rotation warning. Changing to 844×390 removes the CSS rotation; exiting restores the normal page. The media encoder has no changes in this update.
+
 ## Upright portrait image inside the landscape frame
 
 The user isolated the failure: the fullscreen page was wide while the live picture remained upright and narrow. The previous contain fit preserved the tall buffer. Fullscreen changes and raw-dimension guards could not make it fill the frame. Capture now requests exact 16:9 with crop-and-scale, falling back to an ideal ratio if unsupported. Preview uses centered object-fit:cover; encoding uses the matching source crop to fill 1280×720. Top/bottom edges from a tall source are omitted. No stretching or rotation is applied. The viewport still must be landscape, while a valid portrait camera buffer is usable.
