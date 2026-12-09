@@ -219,6 +219,7 @@ async function api(req,env,u){
   if(vmatch&&req.method==='DELETE'){
    const v=await q(env,'SELECT * FROM videos WHERE id=?',vmatch[1]).first();if(!v)fail('Memory not found.',404);const active=(await q(env,"SELECT snapshot FROM jobs WHERE kind='compilation' AND status IN ('queued','running')").all()).results;if(active.some(j=>JSON.parse(j.snapshot).clips.some(x=>x.id===v.id)))fail('Wait for the active render to finish before deleting this original.',409);
    const current=(await currentTakes(env)).some(t=>t.id===v.id);
+   if(req.headers.get('x-current-only')==='true'&&!current)fail('This selection changed. Refresh and select the current video.',409);
    const affected=current?(await q(env,"SELECT * FROM videos WHERE contributor=? AND category=? AND status!='deleted'",v.contributor,v.category).all()).results:[v];
    const changes=[];for(const take of affected){changes.push(q(env,"UPDATE jobs SET status='cancelled',lease_token=NULL,lease_until=NULL,updated_at=?,log=? WHERE id=? AND kind='video' AND status IN ('queued','running','failed')",now(),'Removed from Chezka’s current videos.',`video-${take.id}`));if(take.id!==v.id)changes.push(q(env,"UPDATE videos SET status='archived' WHERE id=?",take.id));}
    changes.push(q(env,"UPDATE videos SET status='deleted' WHERE id=?",v.id));await env.DB.batch(changes);

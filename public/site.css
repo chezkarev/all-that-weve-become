@@ -4,3 +4,33 @@
 @media(max-width:900px){.vibe-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.vibe-card{min-height:140px}.capture-funnel{padding:30px 5% 45px}.camera-flow-heading{flex-direction:column;align-items:start;gap:7px}.record-control{width:74px;height:74px}.record-control>span{width:32px;height:32px}.camera-file{bottom:17%}.hud-caption{top:65%}}
 @media(max-width:650px){.funnel-names{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.person-card{padding:18px 10px;gap:7px}.person-initial{width:42px;height:42px;font-size:1.6rem}.person-card small{font-size:.75rem}.funnel-intro{margin:0 0 24px}.funnel-intro h1{font-size:2.8rem}.vibe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vibe-card{padding:16px 13px;min-height:126px}.vibe-card>span:nth-child(2){font-size:.875rem}.circle-status{gap:12px 16px;font-size:.8rem}.camcorder{border-width:5px;border-radius:8px;margin:0 -10px}.hud-top{gap:4%;top:5%}.hud-wide{font-size:.68em}.hud-format small{font-size:.65em}.frame-hud{font-size:.67rem}.hud-top output{font-size:.9em}.hud-rec{gap:3px;font-size:.8em}.hud-rec i{width:5px;height:5px}.record-control{width:62px;height:62px;bottom:7%}.record-control>span{width:26px;height:26px;border-width:2px}.record-control b{font-size:.65rem}.camera-file{font-size:.7rem;bottom:18%}.hud-caption{top:57%;font-size:.8em;gap:2px;max-width:47%}.hud-bottom{font-size:.57em}.camera-message{top:30%}.camera-message small{font-size:.65rem}.camera-status{font-size:.8rem;text-align:left}.preview-label{font-size:.8rem;padding:12px}.preview-actions{gap:10px;padding:12px}.preview-actions .camera-text{font-size:.8rem}.preview-upload{font-size:.8rem;padding:10px 14px}.premiere-control{padding:18px;gap:15px}.premiere-control .help{font-size:.8rem}.memory-lock{font-size:.68rem;padding:6px}.camera-rotate{font-size:1.4rem;padding:15px 15px 60px}.camera-rotate small{font-size:.75rem}}
 @media(orientation:landscape) and (max-height:600px){.camera-flow .flow-back{margin-bottom:8px}.camera-flow-heading{flex-direction:row}.camera-flow{max-width:900px}.record-control{width:70px;height:70px}.frame-hud{font-size:.9rem}}
+/* Full camera view, independent of the rest of the site. */
+.live-preview,#record-canvas{object-fit:contain}
+.camera-expand{position:absolute;right:4%;top:17%;z-index:30;min-height:44px;border:1px solid #f7f1e199;background:#141b12d9;color:#f7f1e1;font-size:.8rem;padding:8px 13px;border-radius:4px;cursor:pointer}
+.frame-controls>#refresh-camera{left:4%;right:auto;top:17%;background:#141b12e8;border:1px solid #f7f1e188;border-radius:4px;padding:7px 12px;z-index:8}
+.camera-mode{overflow:hidden;overscroll-behavior:none;background:#080b07}
+.camera-mode>header,.camera-mode>footer{display:none}
+.camera-mode .capture-funnel{padding:0;min-height:0}
+.camera-mode .camera-flow>.flow-back,.camera-mode .camera-flow-heading{display:none}
+.camcorder.is-expanded{position:fixed;inset:0;margin:0;border:0;border-radius:0;box-shadow:none;max-width:none;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;z-index:100;background:#080b07}
+.camcorder.is-expanded .camera-live,.camcorder:fullscreen .camera-live{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));width:min(100vw,calc(100dvh * 16 / 9));height:min(100dvh,calc(100vw * 9 / 16))}
+.camcorder.is-expanded .camera-expand{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));background:#141b12e8}
+.camcorder.is-expanded .frame-hud{font-size:clamp(.7rem,1.8vw,1rem)}
+.camcorder.is-expanded .record-control{width:70px;height:70px;bottom:5%}
+.camcorder.is-expanded .camera-rotate{font-size:clamp(1.2rem,3vw,1.8rem);padding:20px 18% 55px;text-align:center}
+.camcorder.is-expanded.is-preview .take-preview{height:100%;min-height:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.camcorder.is-expanded .take-preview video{aspect-ratio:auto;flex:1;min-height:0;max-height:none;object-fit:contain}
+.camcorder.is-expanded .preview-label{padding-right:180px;flex:none}
+.camcorder.is-expanded .preview-actions{flex:none;min-height:62px;padding:8px 14px}
+.camera-mode .camera-status{display:none}
+.camera-mode .camera-status.error{display:block;position:fixed;left:15%;right:15%;top:18%;margin:0;padding:10px 14px;z-index:120;background:#251b16e8;color:#ffdbba;border:1px solid #a45d40;border-radius:4px;text-align:center}
+.gallery-edit-action{display:flex;justify-content:flex-end;margin:-5px 0 22px}
+.selection-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:17px 20px;border:1px solid var(--line);background:#e5e8d8;margin:22px 0}
+.selection-toolbar .check-label{margin:0;font-size:.875rem}
+#selection-count{font-size:.875rem;color:#736a54}
+.admin-clip{position:relative}
+.video-select{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.875rem;cursor:pointer;border-bottom:1px solid var(--line);padding:0 0 10px;margin-bottom:5px}
+.video-select input,#select-all-current{width:19px;height:19px;accent-color:var(--green)}
+@media(orientation:landscape) and (max-height:600px){.camcorder.is-expanded .frame-hud{font-size:clamp(.7rem,1.4vw,.95rem)}.camcorder.is-expanded .camera-file{bottom:17%;font-size:.75rem}.camcorder.is-expanded .record-control{width:64px;height:64px}.camcorder.is-expanded .record-control>span{width:28px;height:28px}.camcorder.is-expanded .hud-caption{top:64%;font-size:.9em}.camcorder.is-expanded .hud-bottom{font-size:.7em}.camcorder.is-expanded .camera-message{font-size:1.5rem;top:34%}}
+@media(max-width:500px){.camera-expand{font-size:.75rem;padding:7px 10px;top:16%;min-height:40px}.frame-controls>#refresh-camera{font-size:.7rem;padding:7px 9px;top:16%}.selection-toolbar{padding:14px;gap:10px}.selection-toolbar .check-label{font-size:.8rem}.gallery-edit-action{justify-content:start}}
+.camcorder.is-expanded .camera-expand{top:max(54px,calc(env(safe-area-inset-top) + 44px))}

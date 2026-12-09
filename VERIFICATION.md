@@ -2,6 +2,16 @@
 
 Updated on 9 December 2026. The current-only review release is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site, with protected organizer review at https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review. Sites saved version 7 deployed successfully from source `b4924d58969c2d74fdc6c2a0467661c3c1702bf1`, environment revision 3. The audience remains public. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48243190119) passes all 30 Node checks, build and three FFmpeg tests.
 
+## Full-screen landscape and selected editing update
+
+The camera frame now includes Full screen / Exit full screen before camera permission or recording. Native container fullscreen is attempted; a CSS viewport fallback hides the site header/footer, removes scrolling and retains the recording controls. Fullscreen is owned by the camera view rather than by media-track cleanup, so preview and reshoot retain it. No artificial screen-orientation lock is applied.
+
+The earlier portrait-to-landscape crop is removed. Preview and encoding preserve the entire actual wide source with proportional fit. Both viewport orientation and video element source dimensions must be landscape before recording. Rotation or a portrait feed blocks/stops recording. Refresh camera is available for a stale portrait stream after rotation.
+
+33 Node checks pass, including full-source fitting, portrait-feed rejection in a wide viewport, password-protected selected deletion, stale selection rejection and preservation of unchecked prompts. Browser QA passed the visible Full screen button, exit, viewport-sized fallback at 844×390, hidden site chrome, contained source preview and Record remaining inside the frame. The synthetic camera test verifies a portrait input is rejected in landscape, then records a real wide input with audio, watermark/timer, rotation stop and clean track release. The resulting 1280×720 H.264/AAC file passed FFmpeg normalization and full decoding.
+
+Memories has an Edit memories link. Browser QA confirmed current-video checkboxes, two-item selection count, deletion confirmation and organizer password/code gating after logout. Destructive deletion semantics were checked with temporary database/media fixtures. Physical phone camera negotiation and native phone fullscreen are not claimed as tested.
+
 ## Current-only private review update
 
 Private review now lists only current takes. Older take media and metadata exports are excluded. View and Delete controls appear for saved originals while processing is pending. The /review route remains private even with a trailing #/ fragment; public navigation uses root links so it cannot accidentally replace review with the capture funnel.
