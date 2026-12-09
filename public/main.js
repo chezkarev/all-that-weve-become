@@ -1,6 +1,6 @@
-import {mountCameraPermission} from './camera-access.js?v=camera9';
-import {formatTime} from './recorder.js?v=camera9';
-import {mountCapture,unmountCapture,captureBusy} from './capture.js?v=camera9';
+import {mountCameraPermission,requestCameraFromGesture} from './camera-access.js?v=camera10';
+import {formatTime} from './recorder.js?v=camera10';
+import {mountCapture,unmountCapture,captureBusy} from './capture.js?v=camera10';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S={session:null,gallery:null,admin:null,name:localStorage.getItem('memory-person')||'',tab:'clips',selected:new Set()};
@@ -64,6 +64,13 @@ function bindAdminContent(){
 }
 function tick(){$$('[data-countdown]').forEach(el=>{const d=Math.max(0,Date.parse(el.dataset.countdown)-Date.now());el.innerHTML=[['days',Math.floor(d/86400000)],['hours',Math.floor(d/3600000)%24],['minutes',Math.floor(d/60000)%60]].map(([label,n])=>`<div><b>${String(n).padStart(2,'0')}</b><small>${label}</small></div>`).join('');});}
 $('#logout').addEventListener('click',async()=>{S.selected.clear();await send('/api/logout');await send('/api/premiere/lock');await route();});
+document.addEventListener('click',e=>{
+ const link=e.target.closest?.('a[href]');if(!link||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||link.target||link.hasAttribute('download'))return;
+ const next=new URL(link.href,location.href);if(location.pathname!=='/'||next.origin!==location.origin||next.pathname!=='/'||!next.hash.startsWith('#/'))return;
+ e.preventDefault();if(captureBusy()){toast('Finish or pause your take first.');return;}
+ if(next.hash.split('?')[0]==='#/memories'){unmountCapture();requestCameraFromGesture();}
+ if(location.hash===next.hash)route();else location.hash=next.hash;
+});
 window.addEventListener('hashchange',()=>{if(captureBusy()){location.hash='#/';toast('Finish or pause your take first.');return;}route();window.scrollTo({top:0});});
 window.addEventListener('beforeunload',e=>{if(captureBusy()){e.preventDefault();e.returnValue='';}});
 setInterval(tick,1000);setInterval(async()=>{if(document.hidden)return;try{if(page()==='memories'){const next=await api('/api/gallery');if(JSON.stringify(next)!==JSON.stringify(S.gallery)){S.gallery=next;updateGallery();}}else if(['admin','review'].includes(page())&&S.admin&&S.tab==='compile'){const state=await api('/api/admin/state');if(JSON.stringify(state.jobs)!==JSON.stringify(S.admin.jobs)){S.admin.jobs=state.jobs;if($('#jobs-list')){$('#jobs-list').innerHTML=jobs();bindJobButtons();}}}}catch{}},20000);

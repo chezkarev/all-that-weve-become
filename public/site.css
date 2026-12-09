@@ -69,4 +69,6 @@
 /* Rotate the whole viewfinder to match a sideways phone with a portrait-locked browser. */
 
 
-.camera-lenses{position:absolute;left:4%;top:26%;z-index:8;display:flex;gap:3px;padding:3px;border:1px solid #f7f1e155;border-radius:5px;background:#141b12db}.camera-lenses button{min-height:40px;min-width:58px;padding:7px 12px;border:0;border-radius:3px;background:transparent;color:#f7f1e1;font-size:.875rem}.camera-lenses button[aria-pressed=true]{background:#e3d8c1;color:#20271e}.is-recording .camera-lenses{display:none}.memories-camera-access{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0;font-size:.875rem;color:var(--green)}
+.is-recording .memories-camera-access{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0;font-size:.875rem;color:var(--green)}
+
+.camera-tools{position:absolute;left:4%;right:4%;bottom:12%;display:flex;justify-content:space-between;align-items:center;z-index:8;pointer-events:none}.camera-tools>button{pointer-events:auto}.camera-icon-button{--camera-icon-ink:#172116;position:static;display:grid;place-items:center;flex:none;width:48px;height:48px;min-height:48px;padding:7px;color:#f7f1e1;background:#172116dd;border:1px solid #f7f1e166;border-radius:50%}.camera-icon-button svg{width:32px;height:32px}.camera-icon-button:hover{background:#34412b}.camera-icon-button:disabled{opacity:.45}#camera-flip{margin-left:auto}.is-recording .camera-tools{display:none}

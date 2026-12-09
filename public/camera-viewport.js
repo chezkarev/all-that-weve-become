@@ -4,7 +4,7 @@ export async function requestLandscape(orientation){try{if(!orientation?.lock)re
 export async function waitForLandscape(ready,{wait=ms=>new Promise(r=>setTimeout(r,ms)),attempts=24}={}){for(let i=0;i<attempts;i++){if(ready())return true;await wait(50);}return ready();}
 export class CameraViewport{
  constructor(element,button,{onExit=()=>{},onChange=()=>{}}={}){
-  Object.assign(this,{element,button,onExit,onChange});this.fullscreenTarget=element.parentElement;this.expanded=false;
+  Object.assign(this,{element,button,onExit,onChange});this.fullscreenTarget=document.documentElement||element.parentElement;this.expanded=false;
   this.changed=()=>{const fullscreen=document.fullscreenElement||document.webkitFullscreenElement;if(this.mode==='native'&&(!fullscreen||(fullscreen!==this.fullscreenTarget&&!this.fullscreenTarget.contains(fullscreen))))this.exit();};
   this.resized=()=>this.sync();
   document.addEventListener('fullscreenchange',this.changed);document.addEventListener('webkitfullscreenchange',this.changed);
@@ -26,7 +26,7 @@ export class CameraViewport{
   }catch{/* Keep a page-sized view if the browser denies native fullscreen. */}
   if(!this.expanded){await this.exit(false);return;}
   let timeout;
-  const locking=requestLandscape(screen.orientation).then(locked=>{if(locked){if(this.expanded)this.orientationLocked=true;else screen.orientation?.unlock?.();}return locked;});
+  const locking=requestLandscape(screen.orientation).then(locked=>{if(locked){if(this.expanded)this.orientationLocked=true;else screen.orientation?.unlock?.();}this.rotationBlocked=!locked&&!this.landscape();return locked;});
   await Promise.race([locking,new Promise(resolve=>{timeout=setTimeout(resolve,1800);})]);clearTimeout(timeout);
   if(this.expanded){await waitForLandscape(()=>!this.expanded||matchMedia('(orientation: landscape)').matches);this.sync();}
  }

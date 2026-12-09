@@ -1,13 +1,13 @@
-import {cameraPermission} from './camera-access.js?v=camera9';
-import {MemoryRecorder,formatTime} from './recorder.js?v=camera9';
-import {CameraViewport} from './camera-viewport.js?v=camera9';
+import {cameraPermission} from './camera-access.js?v=camera10';
+import {MemoryRecorder,formatTime} from './recorder.js?v=camera10';
+import {CameraViewport} from './camera-viewport.js?v=camera10';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let active;
 export const captureBusy=()=>!!(active?.uploading||active?.recorder?.state==='recording');
 export function unmountCapture(){if(!active)return;active.closed=true;clearInterval(active.poll);clearInterval(active.clock);active.recorder?.release();active.viewport?.destroy();if(active.take)URL.revokeObjectURL(active.take.url);active=null;}
-export async function mountCapture(root,{session,api,send,toast,onName,createRecorder=options=>new MemoryRecorder(options)}){
- unmountCapture();const s={root,session,api,send,toast,onName,createRecorder,step:1,name:'',category:'',people:[],closed:false,facingMode:localStorage.getItem('memory-camera')==='user'?'user':'environment'};active=s;
+export async function mountCapture(root,{session,api,send,toast,onName,createRecorder=options=>new MemoryRecorder(options),permission=cameraPermission}){
+ unmountCapture();const s={root,session,api,send,toast,onName,createRecorder,permission,step:1,name:'',category:'',people:[],closed:false,facingMode:localStorage.getItem('memory-camera')==='user'?'user':'environment'};active=s;
  root.innerHTML='<div class="capture-loading">Gathering our six…</div>';
  try{await refresh(s);if(s.closed)return;render(s);}catch(e){root.innerHTML='<p class="error">'+esc(e.message)+'</p>';}
  s.poll=setInterval(async()=>{if(document.hidden||s.step===3||s.uploading||s.closed)return;try{const changed=await refresh(s);if(changed&&!s.closed)render(s);}catch{}},20000);
@@ -23,12 +23,12 @@ function render(s){
  else if(s.step===2)s.root.innerHTML=`<section class="vibe-stage">${back}<span class="eyebrow">${esc(s.name)}’s moments</span><h1>What’s the <i>vibe?</i></h1><p class="flow-subtitle">Moment belongs in…</p><div class="vibe-grid">${s.session.categories.map((category,i)=>{const saved=own(s)?.categories.includes(category);return `<button class="vibe-card ${saved?'is-saved':''}" data-vibe="${esc(category)}"><span class="vibe-symbol" aria-hidden="true">${['✳','☼','✦','◒','❋','◷','❝','✉','⋆','✧'][i%10]}</span><span>${esc(category)}</span><small>${saved?'✓ Saved · reshoot anytime':''}</small></button>`;}).join('')}</div>${roster(s)}</section>`;
  else{
   s.previousId=moment(s)?.id||null;
-  s.root.innerHTML=`<section class="camera-flow">${back}<div class="camera-flow-heading">${s.previousId?'<span class="saved-pill">✓ Current take saved</span>':''}</div><div class="camera-shell"><div class="camcorder" id="camcorder"><div class="camera-live" id="camera-live"><video id="live-source" muted playsinline autoplay class="live-preview" aria-label="Live camera preview"></video><canvas id="record-canvas" aria-label="Recorded landscape view" hidden></canvas><div class="camera-shade"></div><div class="frame-corners" aria-hidden="true"></div><div class="frame-hud" id="frame-hud"><div class="hud-top"><div class="hud-identity"><strong>${esc(s.name)}</strong><span>${esc(s.category)}</span></div><output id="record-time" aria-label="Recording elapsed time">00:00</output><span class="hud-rec" aria-hidden="true"><i></i></span></div><div class="hud-bottom"><span>LEFTOVERS FRIENDSGIVING 2026</span><time id="actual-time" aria-label="Current local time"></time></div></div><div class="camera-rotate" id="camera-rotate" hidden><span id="camera-rotate-text">Turn your phone sideways.</span><small>Hold your phone sideways.</small></div><div class="camera-lenses" role="group" aria-label="Camera"><button type="button" data-camera="user" aria-pressed="${s.facingMode==='user'}">Front</button><button type="button" data-camera="environment" aria-pressed="${s.facingMode==='environment'}">Back</button></div><div class="frame-controls" id="frame-controls"><button class="record-control" id="record-control" aria-label="Record video"><span></span><b>Record</b></button><button class="camera-text" id="refresh-camera" hidden>Refresh camera</button></div></div><label class="camera-file">Choose video<input id="video-files" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.mp4,.mov,.webm,.m4v"></label><div class="take-preview" id="take-preview" hidden></div><button type="button" id="camera-expand" class="camera-expand" aria-label="Full screen camera" aria-pressed="false">Full screen</button></div></div><p class="camera-status" id="camera-status" role="status">${s.previousId?'Reshoot this vibe. Your current take stays until the new upload is saved.':'Your video stays on this device until you choose Upload.'}</p></section>`;
+  s.root.innerHTML=`<section class="camera-flow">${back}<div class="camera-flow-heading">${s.previousId?'<span class="saved-pill">✓ Current take saved</span>':''}</div><div class="camera-shell"><div class="camcorder" id="camcorder"><div class="camera-live" id="camera-live"><video id="live-source" muted playsinline autoplay class="live-preview" aria-label="Live camera preview"></video><canvas id="record-canvas" aria-label="Recorded landscape view" hidden></canvas><div class="camera-shade"></div><div class="frame-corners" aria-hidden="true"></div><div class="frame-hud" id="frame-hud"><div class="hud-top"><div class="hud-identity"><strong>${esc(s.name)}</strong><span>${esc(s.category)}</span></div><output id="record-time" aria-label="Recording elapsed time">00:00</output><span class="hud-rec" aria-hidden="true"><i></i></span></div><div class="hud-bottom"><span>LEFTOVERS FRIENDSGIVING 2026</span><time id="actual-time" aria-label="Current local time"></time></div></div><div class="camera-rotate" id="camera-rotate" hidden><span id="camera-rotate-text">Turn your phone sideways.</span><small>Hold your phone sideways.</small></div><div class="camera-tools"><button type="button" class="camera-icon-button" id="refresh-camera" aria-label="Refresh camera" title="Refresh camera" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 13A10 10 0 1 0 24 23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M19 12h7V5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="camera-icon-button" id="camera-flip" aria-label="Switch to front camera" title="Switch camera"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M13 14h9l5-7h14l5 7h6a6 6 0 0 1 6 6v31a6 6 0 0 1-6 6H12a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6h1v-3h8v3z"/><g fill="none" stroke="var(--camera-icon-ink)" stroke-width="3" stroke-linecap="round"><path d="M21 29a13 13 0 0 1 23 3M43 43a13 13 0 0 1-23-4"/></g><path fill="var(--camera-icon-ink)" d="m39 30 10 1-5 8zm-14 11-10-1 5-8z"/></svg></button></div><div class="frame-controls" id="frame-controls"><button class="record-control" id="record-control" aria-label="Record video"><span></span><b>Record</b></button></div></div><label class="camera-file">Choose video<input id="video-files" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.mp4,.mov,.webm,.m4v"></label><div class="take-preview" id="take-preview" hidden></div><button type="button" id="camera-expand" class="camera-expand" aria-label="Full screen camera" aria-pressed="false">Full screen</button></div></div><p class="camera-status" id="camera-status" role="status">${s.previousId?'Reshoot this vibe. Your current take stays until the new upload is saved.':'Your video stays on this device until you choose Upload.'}</p></section>`;
   const clock=()=>{const t=$('#actual-time');if(t)t.textContent=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Manila',hour12:false}).format(new Date());};clock();s.clock=setInterval(clock,1000);
   $('#record-control').addEventListener('click',()=>record(s));$('#video-files').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)try{await preview(s,f);}catch(e){status(s,e.message,true);}});s.viewport=new CameraViewport($('#camcorder'),$('#camera-expand'),{onChange:()=>viewportChanged(s),onExit:()=>{s.wantCamera=false;if(!s.closed&&s.recorder?.state==='recording')finish(s,'Saved before leaving full screen.');}});
   $('#camera-expand').addEventListener('click',async()=>{if(s.viewport.expanded)await s.viewport.exit();else{s.wantCamera=true;await s.viewport.enter();await openCamera(s);}});
   $('#refresh-camera').addEventListener('click',async()=>{s.recorder?.release();s.recorder=null;s.cameraState=null;s.wantCamera=true;await openCamera(s);});
-  $$('[data-camera]',s.root).forEach(b=>b.addEventListener('click',()=>selectCamera(s,b.dataset.camera)));
+  $('#camera-flip').addEventListener('click',()=>selectCamera(s,s.facingMode==='environment'?'user':'environment'));updateLensControl(s);
 
  }
  $$('[data-person]',s.root).forEach(b=>b.addEventListener('click',()=>{s.name=b.dataset.person;localStorage.setItem('memory-person',s.name);s.onName(s.name);s.step=2;render(s);scrollTop();}));
@@ -37,9 +37,10 @@ function render(s){
 }
 function scrollTop(){window.scrollTo({top:0,behavior:'instant'});}
 function status(s,text,error=false){if(s.closed)return;const el=$('#camera-status',s.root);if(el){el.textContent=text;el.classList.toggle('error',error);}}
+function updateLensControl(s,{disabled=false,facingMode=s.facingMode}={}){const button=$('#camera-flip',s.root);if(!button)return;button.disabled=disabled;button.dataset.facing=facingMode;button.setAttribute('aria-label',facingMode==='environment'?'Switch to front camera':'Switch to back camera');button.title=facingMode==='environment'?'Back camera · switch to front':'Front camera · switch to back';}
 function updateCamera(s,r){
  if(s.closed||!$('#record-control',s.root))return;
- const recording=r.state==='recording',stopping=r.state==='stopping';$$('[data-camera]',s.root).forEach(b=>{b.disabled=recording||stopping||r.state==='opening';b.setAttribute('aria-pressed',String(b.dataset.camera===r.facingMode));});
+ const recording=r.state==='recording',stopping=r.state==='stopping';updateLensControl(s,{disabled:recording||stopping||r.state==='opening',facingMode:r.facingMode});
  const elapsed=formatTime(r.elapsed);if($('#record-time').textContent!==elapsed)$('#record-time').textContent=elapsed;const state=r.state+':'+r.facingMode+':'+r.landscape()+':'+r.video.videoWidth+'x'+r.video.videoHeight;if(s.cameraState===state)return;s.cameraState=state;$('#camcorder').classList.toggle('is-recording',recording);$('#record-canvas').hidden=!recording;$('#live-source').hidden=false;
  $('#frame-hud').hidden=recording;$('#record-control').classList.toggle('stop',recording);$('#record-control').setAttribute('aria-label',recording?'Stop recording':'Record video');$('#record-control b').textContent=recording?'Stop':'Record';$('#record-control').disabled=stopping||r.state==='opening';
  $('#camera-rotate').hidden=!['ready','recording'].includes(r.state)||r.canRecord();$('#camera-rotate-text').textContent=r.landscape()?'Camera is still portrait.':'Turn your phone sideways.';$('#camera-rotate small').textContent=r.landscape()?'Rotate the phone, then refresh the camera.':'Turn off rotation lock if needed.';$('#refresh-camera').hidden=r.state!=='ready'||r.canRecord();$('.camera-file').hidden=recording||stopping;
@@ -48,13 +49,13 @@ function updateCamera(s,r){
 }
 function viewportChanged(s){
  if(s.closed||!$('#camera-rotate',s.root))return;
- if(s.recorder)s.recorder.orientation();else if(!s.take){$('#camera-rotate').hidden=!s.viewport?.expanded||s.viewport.landscape();$('#camera-rotate-text').textContent='Turn your phone sideways.';$('#record-control').disabled=!!s.viewport?.expanded&&!s.viewport.landscape();}
+ if(s.recorder)s.recorder.orientation();else if(!s.take){$('#camera-rotate').hidden=!s.viewport?.expanded||s.viewport.landscape();$('#camera-rotate-text').textContent='Turn your phone sideways.';$('#camera-rotate small').textContent=s.viewport?.rotationBlocked?'Your browser blocked rotation. Enable Auto-rotate.':'Landscape opens after your screen turns.';$('#record-control').disabled=!!s.viewport?.expanded&&!s.viewport.landscape();}
  if(s.wantCamera&&s.viewport?.expanded&&s.viewport.settled&&s.viewport.landscape()&&!s.recorder&&!s.opening&&!s.take)openCamera(s);
 }
 async function selectCamera(s,facingMode){
  if(s.uploading||s.opening||['recording','stopping','opening'].includes(s.recorder?.state))return;
  s.facingMode=facingMode;localStorage.setItem('memory-camera',facingMode);s.cameraState=null;
- $$('[data-camera]',s.root).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===facingMode)));
+ updateLensControl(s);
  if(s.recorder)try{await s.recorder.switchCamera(facingMode);}catch(e){status(s,e.message,true);}
 }
 async function openCamera(s){
@@ -64,11 +65,11 @@ async function openCamera(s){
  try{
   if(!s.session.submissionsOpen)throw Error('Uploads are closed for now.');
   await s.viewport.enter();if(s.closed||!s.viewport.expanded||!s.viewport.landscape())return;
-  if(cameraPermission.pending)await cameraPermission.pending.catch(()=>{});if(s.closed)return;
+  if(s.permission.pending)await Promise.race([s.permission.pending.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,350))]);if(s.closed)return;
   status(s,'Allow camera and microphone to begin.');
   const r=s.createRecorder({video:$('#live-source'),canvas:$('#record-canvas'),name:s.name,prompt:s.category,facingMode:s.facingMode,maxSeconds:s.session.config.maxDuration,maxBytes:s.session.config.maxFileMB*1024**2,landscape:()=>s.viewport?.landscape()||false,onUpdate:r=>updateCamera(s,r),onAutoStop:message=>finish(s,message)});s.recorder=r;
   await r.open();if(s.closed){r.release();return;}updateCamera(s,r);
- }catch(e){s.wantCamera=false;s.recorder?.release();s.recorder=null;status(s,e.name==='NotAllowedError'?'Allow camera and microphone in your browser settings.':e.message,true);if($('#record-control'))$('#record-control').disabled=false;$$('[data-camera]',s.root).forEach(b=>b.disabled=false);}finally{s.opening=false;}
+ }catch(e){s.wantCamera=false;s.recorder?.release();s.recorder=null;status(s,e.name==='NotAllowedError'?'Allow camera and microphone in your browser settings.':e.message,true);if($('#record-control'))$('#record-control').disabled=false;updateLensControl(s);}finally{s.opening=false;}
 }
 async function record(s){
  if(s.uploading||s.opening)return;
