@@ -52,7 +52,7 @@
 .camcorder .camera-expand:hover{background:#ffe6a7}
 .camcorder .camera-expand[aria-pressed=true]{color:#f7f1e1;background:#20281eed;border-color:#f7f1e177;box-shadow:none;font-weight:500}
 .camcorder.is-expanded{width:var(--camera-width);height:var(--camera-height);inset:0}
-.camcorder.is-expanded.is-rotated{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center}
+
 .camcorder.is-expanded .camera-live,.camcorder:fullscreen .camera-live{position:absolute;inset:auto;left:50%;top:calc(50% - 24px);transform:translate(-50%,-50%);aspect-ratio:16/9;width:min(var(--camera-width),calc((var(--camera-height) - 48px) * 16 / 9));height:min(calc(var(--camera-height) - 48px),calc(var(--camera-width) * 9 / 16))}
 .camcorder.is-expanded>.camera-file{position:absolute;left:0;bottom:0;right:0;top:auto}
 .camcorder.is-expanded .camera-expand{top:60px;right:max(12px,env(safe-area-inset-right))}

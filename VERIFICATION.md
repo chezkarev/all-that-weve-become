@@ -2,6 +2,12 @@
 
 Updated on 9 December 2026. The simplified automatic-landscape camera is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site. The protected editor is https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites saved version 9 deployed from source `ed8b61b4024e6f5d4efa9b94b8b955f02b7de435`, environment revision 3. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48333081196) passes 35 Node checks, build and three FFmpeg tests.
 
+## Android camera orientation correction
+
+The previous release could open getUserMedia before its native orientation-lock promise resolved and treated a CSS-rotated portrait viewport as landscape. Fullscreen now waits for native locking (with a bounded fallback) and the actual wide viewport before capture starts. CSS rotation is removed. On Android, a portrait stream first gets time to settle, then wide track constraints, then one fresh stream with relaxed constraints if needed. Old video/audio tracks are released. Source/viewport changes schedule recovery; release cancels pending recovery. An unresolved portrait feed stays blocked rather than being cropped or stretched.
+
+39 Node checks cover delayed lock ordering, unlock cleanup, startup after actual rotation, portrait-stream renegotiation/reacquisition and release cancellation, plus the existing access/current-take checks. Browser QA passes a real synthetic portrait-to-wide stream replacement, old-track cleanup, actual 390×844 to 844×390 viewport transition, recording with audio, timer, duration, portrait guard and denied permission. Physical Android hardware is unavailable here; device success still needs the user’s confirmation.
+
 ## Simplified automatic landscape camera update
 
 Full screen now requests native landscape orientation and uses a rotated landscape layout when orientation locking is unsupported. The fullscreen wrapper leaves the inner recorder free to rotate. Resize/orientation listeners refit the frame; exiting releases an acquired orientation lock. An actual portrait video source remains blocked, including in the rotated layout. Physical camera negotiation and native phone locking still require device testing.
