@@ -1,12 +1,12 @@
 # Verification and remaining setup
 
-Updated on 9 December 2026. Matching landscape preview/recording framing is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site. The protected editor remains https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites saved version 11 deployed from source `fd05252637ba1abd58ff281f85701f27fb894e14`, environment revision 3. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48338762946) passes all 41 Node tests, build and three FFmpeg tests.
+Updated on 9 December 2026. The rotated fullscreen camera view is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=rotate8. The protected editor remains https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites version 12 deployed from source `1a94a5e10af31607553195e58b8bf74f08c9192d`, environment revision 3. All 41 local Node checks and the build pass; local and published browser rotation checks pass. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48340564403) is running the unchanged FFmpeg suite.
 
 ## Rotated fullscreen display
 
 The user confirmed the actual recording is landscape and requested rotation of the portrait-looking display. Fullscreen now rotates the complete viewfinder 90 degrees when the browser remains in a portrait viewport, swapping its display dimensions so the camera, Record control, labels and bottom picker fit together. Native landscape locking remains preferred; if the viewport becomes wide, the CSS rotation is removed. The recorder uses the same existing 1280×720 media pixels and framing. Fullscreen's rotated layout is recordable even when the browser's orientation media query remains portrait.
 
-41 Node checks pass, including swapped portrait display geometry, unchanged wide geometry, native lock sequencing and cleanup, plus existing recording and access checks. Browser QA confirms a 390×844 portrait viewport displays an internally 844×390 viewfinder rotated 90°, with Record fitting inside and no rotation warning. Changing to 844×390 removes the CSS rotation; exiting restores the normal page. The media encoder has no changes in this update.
+41 Node checks pass, including swapped portrait display geometry, unchanged wide geometry, native lock sequencing and cleanup, plus existing recording and access checks. Browser QA confirms a 390×844 portrait viewport displays an internally 844×390 viewfinder rotated 90°, with Record fitting inside and no rotation warning. Changing to 844×390 removes the CSS rotation; exiting restores the normal page. Published browser verification confirms the rotate8 build and a 90° fullscreen transform in a portrait viewport. No personal clips or premiere settings changed. The media encoder has no changes in this update.
 
 ## Upright portrait image inside the landscape frame
 
