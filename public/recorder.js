@@ -1,4 +1,5 @@
 export const formatTime=seconds=>`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;
+export const isLandscapeSource=(width,height)=>Number.isFinite(width)&&Number.isFinite(height)&&width>height&&height>0;
 export const isVideoSource=(width,height)=>Number.isFinite(width)&&Number.isFinite(height)&&width>0&&height>0;
 // Same centered 16:9 cover geometry as the native live preview.
 export function landscapeCrop(width,height){const ratio=16/9,sw=Math.min(width,height*ratio),sh=sw/ratio;return{sx:(width-sw)/2,sy:(height-sh)/2,sw,sh};}
@@ -7,10 +8,10 @@ export const VINTAGE_FILTER='sepia(0.24) saturate(0.72) contrast(0.94) brightnes
 export function frameLabels({name,prompt,elapsed=0,date=new Date()}){return{name,prompt,timer:formatTime(elapsed),clock:new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Manila'}).format(date),title:'LEFTOVERS FRIENDSGIVING 2026'};}
 
 export class MemoryRecorder{
- constructor({video,canvas,name='',prompt='',maxSeconds=120,maxBytes=100*1024**2,onUpdate=()=>{},onAutoStop=()=>{},getMedia=constraints=>navigator.mediaDevices.getUserMedia(constraints),landscape=()=>matchMedia('(orientation: landscape)').matches}){
-  Object.assign(this,{video,canvas,name,prompt,maxSeconds,maxBytes,onUpdate,onAutoStop,getMedia,landscape});this.state='idle';this.elapsed=0;this.frames=0;
+ constructor({video,canvas,name='',prompt='',maxSeconds=120,maxBytes=100*1024**2,onUpdate=()=>{},onAutoStop=()=>{},facingMode='environment',getMedia=constraints=>navigator.mediaDevices.getUserMedia(constraints),wait=ms=>new Promise(r=>setTimeout(r,ms)),landscape=()=>matchMedia('(orientation: landscape)').matches}){
+  Object.assign(this,{video,canvas,name,prompt,maxSeconds,maxBytes,onUpdate,onAutoStop,facingMode,getMedia,wait,landscape});this.state='idle';this.elapsed=0;this.frames=0;
   this.orientation=()=>{if(this.state==='ready'&&this.hasVideo()&&this.lastSize!==this.video.videoWidth+'x'+this.video.videoHeight)this.drawFrame();this.onUpdate(this);if(this.state==='recording'&&!this.canRecord())this.onAutoStop('Saved before the camera turned portrait.');};
-  this.screenChanged=this.orientation;
+  this.screenChanged=()=>{this.orientation();clearTimeout(this.reorientTimer);if(this.state==='ready'&&this.landscape())this.reorientTimer=setTimeout(()=>this.refreshSource().catch(()=>{}),180);};
   this.visibility=()=>{if(document.hidden&&this.state==='recording')this.onAutoStop('Saved before the page went into the background.');};
  }
  async open(){
@@ -18,7 +19,7 @@ export class MemoryRecorder{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Use the secure live website to enable recording.');
   this.state='opening';this.onUpdate(this);
   try{
-   await this.attachSource();if(this.released)return;
+   await this.attachSource();await this.ensureWideSource();if(this.released)return;
    this.canvas.width=1280;this.canvas.height=720;this.context=this.canvas.getContext('2d',{alpha:false});
    this.hud=document.createElement('canvas');this.hud.width=1280;this.hud.height=720;this.hudContext=this.hud.getContext('2d');
    this.paintHUD();this.drawFrame();
@@ -27,12 +28,25 @@ export class MemoryRecorder{
   }catch(e){this.release();throw e;}
  }
  async attachSource(){
-  const video={facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30},aspectRatio:{exact:16/9},resizeMode:{ideal:'crop-and-scale'}};
-  let source;try{source=await this.getMedia({video,audio:true});}catch(e){if(e.name!=='OverconstrainedError')throw e;source=await this.getMedia({video:{...video,aspectRatio:{ideal:16/9}},audio:true});}
+  const video={facingMode:{exact:this.facingMode},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30},aspectRatio:{ideal:16/9},resizeMode:{exact:'none'}};
+  let source;try{source=await this.getMedia({video,audio:true});}catch(e){if(e.name!=='OverconstrainedError')throw e;source=await this.getMedia({video:{...video,facingMode:{ideal:this.facingMode},resizeMode:{ideal:'none'}},audio:true});}
   if(this.released){source.getTracks().forEach(t=>t.stop());return;}
-  this.source=source;this.video.srcObject=source;this.video.muted=true;await this.video.play();
+  const actual=source.getVideoTracks?.()[0]?.getSettings?.()?.facingMode;if(actual&&actual!==this.facingMode){source.getTracks().forEach(t=>t.stop());throw Error((this.facingMode==='user'?'Front':'Back')+' camera is unavailable.');}this.source=source;this.video.srcObject=source;this.video.muted=true;await this.video.play();
   if(!this.video.videoWidth)await new Promise((resolve,reject)=>{const done=()=>{clearTimeout(timer);this.video.removeEventListener('loadedmetadata',done);resolve();},timer=setTimeout(()=>{this.video.removeEventListener('loadedmetadata',done);reject(Error('Camera preview could not start.'));},10000);this.video.addEventListener('loadedmetadata',done,{once:true});});
  }
+ async ensureWideSource(){
+  if(this.released||!this.landscape()||this.sourceLandscape())return;
+  for(let i=0;i<6&&!this.released&&this.landscape()&&!this.sourceLandscape();i++)await this.wait(80);
+  if(this.released||!this.landscape()||this.sourceLandscape())return;
+  this.stopSource();await this.wait(120);if(this.released||!this.landscape())return;await this.attachSource();
+  for(let i=0;i<6&&!this.released&&this.landscape()&&!this.sourceLandscape();i++)await this.wait(80);
+ }
+ stopSource(){this.source?.getTracks().forEach(t=>t.stop());this.source=null;this.video.srcObject=null;}
+ async refreshSource(){
+  if(this.released||!['ready','error'].includes(this.state))return;this.state='opening';this.frames=0;this.onUpdate(this);this.stopSource();
+  try{await this.attachSource();await this.ensureWideSource();if(this.released)return;this.state='ready';this.paintHUD();this.drawFrame();this.onUpdate(this);}catch(e){if(this.released)return;this.errorMessage=e.message;this.state='error';this.stopSource();this.onUpdate(this);throw e;}
+ }
+ async switchCamera(facingMode){if(!['user','environment'].includes(facingMode))throw Error('Choose Front or Back.');if(!['ready','error'].includes(this.state))throw Error('Finish this take before switching cameras.');if(this.facingMode===facingMode&&this.state==='ready')return;this.facingMode=facingMode;return this.refreshSource();}
  paintHUD(){
   const c=this.hudContext;if(!c)return;c.clearRect(0,0,1280,720);
   const shade=c.createRadialGradient(640,360,170,640,360,720);shade.addColorStop(0,'#0000');shade.addColorStop(1,'#1a100866');c.fillStyle=shade;c.fillRect(0,0,1280,720);
@@ -43,15 +57,16 @@ export class MemoryRecorder{
   c.font='19px monospace';c.fillText(labels.title,48,656);c.textAlign='right';c.fillText(labels.clock,1232,656);c.textAlign='left';
  }
  hasVideo(){return isVideoSource(this.video.videoWidth,this.video.videoHeight);}
- canRecord(){return this.landscape()&&this.hasVideo();}
- drawFrame(){if(!this.source||!this.hasVideo()||!this.context)return;const{sx,sy,sw,sh}=landscapeCrop(this.video.videoWidth,this.video.videoHeight),c=this.context;c.filter='none';c.fillStyle='#10120e';c.fillRect(0,0,1280,720);c.filter=VINTAGE_FILTER;c.drawImage(this.video,sx,sy,sw,sh,0,0,1280,720);c.filter='none';c.fillStyle='rgba(154,111,61,.055)';c.fillRect(0,0,1280,720);c.drawImage(this.hud,0,0);this.frames++;this.lastSize=this.video.videoWidth+'x'+this.video.videoHeight;}
+ sourceLandscape(){return isLandscapeSource(this.video.videoWidth,this.video.videoHeight);}
+ canRecord(){return this.landscape()&&this.sourceLandscape();}
+ drawFrame(){if(!this.source||!this.sourceLandscape()||!this.context)return;const{sx,sy,sw,sh}=landscapeCrop(this.video.videoWidth,this.video.videoHeight),c=this.context;c.filter='none';c.fillStyle='#10120e';c.fillRect(0,0,1280,720);c.filter=VINTAGE_FILTER;c.drawImage(this.video,sx,sy,sw,sh,0,0,1280,720);c.filter='none';c.fillStyle='rgba(154,111,61,.055)';c.fillRect(0,0,1280,720);c.drawImage(this.hud,0,0);this.frames++;this.lastSize=this.video.videoWidth+'x'+this.video.videoHeight;}
  scheduleFrame(){
   const draw=time=>{if(this.state!=='recording')return;const delta=time-(this.lastFrame||0),interval=1000/24;if(!this.lastFrame||delta>=interval-1){this.drawFrame();this.lastFrame=time-(delta%interval);}this.scheduleFrame();};
   if(this.video.requestVideoFrameCallback)this.videoFrame=this.video.requestVideoFrameCallback(draw);else this.frame=requestAnimationFrame(draw);
  }
  start(){
   if(document.hidden)throw Error('Keep the recorder visible while recording.');
-  if(this.state!=='ready'||!this.canRecord()||!this.frames)throw Error(this.landscape()?'Camera is not ready. Refresh the camera.':'Turn your phone sideways before recording.');
+  if(this.state!=='ready'||!this.canRecord()||!this.frames)throw Error(this.landscape()?'Camera is still portrait. Turn sideways and refresh the camera.':'Turn your phone sideways before recording.');
   this.released=false;this.elapsed=0;this.started=performance.now();this.paintHUD();this.drawFrame();
   const output=this.canvas.captureStream(24);for(const track of this.source.getAudioTracks())output.addTrack(track);this.output=output;
   let last;for(const mimeType of recordingTypes(MediaRecorder)){try{this.recorder=new MediaRecorder(output,{mimeType,videoBitsPerSecond:2200000,audioBitsPerSecond:96000});break;}catch(e){last=e;}}
@@ -63,5 +78,5 @@ export class MemoryRecorder{
   this.recorder.start(1000);this.lastFrame=0;this.scheduleFrame();this.timer=setInterval(()=>{this.elapsed=(performance.now()-this.started)/1000;this.paintHUD();this.onUpdate(this);if(this.elapsed>=this.maxSeconds)this.onAutoStop('Your take is ready.');},250);this.onUpdate(this);
  }
  async stop(){if(this.state==='recording'){this.state='stopping';this.recorder.stop();this.onUpdate(this);}return this.done;}
- release(){this.released=true;cancelAnimationFrame(this.frame);if(this.videoFrame)this.video.cancelVideoFrameCallback?.(this.videoFrame);clearInterval(this.timer);this.source?.getTracks().forEach(t=>t.stop());this.output?.getTracks().forEach(t=>t.stop());this.source=null;this.video.srcObject=null;window.removeEventListener('resize',this.orientation);screen.orientation?.removeEventListener('change',this.screenChanged);this.video.removeEventListener('resize',this.orientation);document.removeEventListener('visibilitychange',this.visibility);}
+ release(){this.released=true;clearTimeout(this.reorientTimer);cancelAnimationFrame(this.frame);if(this.videoFrame)this.video.cancelVideoFrameCallback?.(this.videoFrame);clearInterval(this.timer);this.source?.getTracks().forEach(t=>t.stop());this.output?.getTracks().forEach(t=>t.stop());this.source=null;this.video.srcObject=null;window.removeEventListener('resize',this.orientation);screen.orientation?.removeEventListener('change',this.screenChanged);this.video.removeEventListener('resize',this.orientation);document.removeEventListener('visibilitychange',this.visibility);}
 }

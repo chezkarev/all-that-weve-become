@@ -67,4 +67,6 @@
 .camera-live .live-preview{object-fit:cover;object-position:center}
 
 /* Rotate the whole viewfinder to match a sideways phone with a portrait-locked browser. */
-.camcorder.is-expanded.is-rotated{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center}
+
+
+.camera-lenses{position:absolute;left:4%;top:26%;z-index:8;display:flex;gap:3px;padding:3px;border:1px solid #f7f1e155;border-radius:5px;background:#141b12db}.camera-lenses button{min-height:40px;min-width:58px;padding:7px 12px;border:0;border-radius:3px;background:transparent;color:#f7f1e1;font-size:.875rem}.camera-lenses button[aria-pressed=true]{background:#e3d8c1;color:#20271e}.is-recording .camera-lenses{display:none}.memories-camera-access{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0;font-size:.875rem;color:var(--green)}

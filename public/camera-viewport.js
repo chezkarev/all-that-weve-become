@@ -1,5 +1,5 @@
-// Rotate the camera display when the browser keeps a portrait viewport. Media pixels stay unchanged.
-export function landscapeViewport(width,height){return{width:Math.max(width,height),height:Math.min(width,height),rotated:height>width};}
+// Native orientation only: the live camera must really be landscape.
+export function landscapeViewport(width,height){return{width,height,rotated:false};}
 export async function requestLandscape(orientation){try{if(!orientation?.lock)return false;await orientation.lock('landscape');return true;}catch{return false;}}
 export async function waitForLandscape(ready,{wait=ms=>new Promise(r=>setTimeout(r,ms)),attempts=24}={}){for(let i=0;i<attempts;i++){if(ready())return true;await wait(50);}return ready();}
 export class CameraViewport{
@@ -10,14 +10,14 @@ export class CameraViewport{
   document.addEventListener('fullscreenchange',this.changed);document.addEventListener('webkitfullscreenchange',this.changed);
   window.addEventListener('resize',this.resized);window.visualViewport?.addEventListener('resize',this.resized);screen.orientation?.addEventListener('change',this.resized);
  }
- landscape(){return this.expanded||matchMedia('(orientation: landscape)').matches;}
+ landscape(){return matchMedia('(orientation: landscape)').matches;}
  sync(){
   const view=landscapeViewport(window.visualViewport?.width||window.innerWidth,window.visualViewport?.height||window.innerHeight);
-  this.element.classList.toggle('is-expanded',this.expanded);this.element.classList.toggle('is-rotated',this.expanded&&view.rotated);document.body.classList.toggle('camera-mode',this.expanded);
+  this.element.classList.toggle('is-expanded',this.expanded);document.body.classList.toggle('camera-mode',this.expanded);
   this.element.style.setProperty('--camera-width',view.width+'px');this.element.style.setProperty('--camera-height',view.height+'px');
   this.element.dataset.viewport=this.mode||'inline';this.button.textContent=this.expanded?'Exit full screen':'Full screen';this.button.setAttribute('aria-label',this.expanded?'Exit full screen camera':'Full screen camera');this.button.setAttribute('aria-pressed',String(this.expanded));this.onChange();
  }
- enter(){if(this.expanded)return this.entering||Promise.resolve();this.expanded=true;this.mode='page';this.sync();this.entering=this.expand().finally(()=>{this.entering=null;});return this.entering;}
+ enter(){if(this.expanded)return this.entering||Promise.resolve();this.expanded=true;this.settled=false;this.mode='page';this.sync();this.entering=this.expand().finally(()=>{this.entering=null;this.settled=this.expanded;this.sync();});return this.entering;}
  async expand(){
   try{
    if(this.fullscreenTarget.requestFullscreen)await this.fullscreenTarget.requestFullscreen({navigationUI:'hide'});

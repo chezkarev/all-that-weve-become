@@ -12,6 +12,6 @@ test('fullscreen waits for native landscape lock before camera startup and unloc
  const screen={orientation:{...events,lock:async mode=>{assert.equal(mode,'landscape');await lock;wide=true;window.innerWidth=844;window.innerHeight=390;},unlock(){unlocks++;}}};
  for(const [key,value]of Object.entries({window,document,screen,matchMedia:()=>({matches:wide})}))Object.defineProperty(globalThis,key,{value,configurable:true});
  let view;
- try{view=new CameraViewport(element,button);const opening=view.enter().then(()=>{entered=true;});await Promise.resolve();await Promise.resolve();assert.equal(entered,false);assert.equal(view.landscape(),true);releaseLock();await opening;assert.equal(view.landscape(),true);assert.equal(view.orientationLocked,true);await view.exit();assert.equal(unlocks,1);assert.equal(document.fullscreenElement,null);}
+ try{view=new CameraViewport(element,button);const opening=view.enter().then(()=>{entered=true;});await Promise.resolve();await Promise.resolve();assert.equal(entered,false);assert.equal(view.landscape(),false);releaseLock();await opening;assert.equal(view.landscape(),true);assert.equal(view.orientationLocked,true);await view.exit();assert.equal(unlocks,1);assert.equal(document.fullscreenElement,null);}
  finally{await view?.destroy();for(const[key,descriptor]of originals){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}
 });
