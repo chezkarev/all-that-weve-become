@@ -2,6 +2,14 @@
 
 Updated on 9 December 2026. The camcorder release is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site, with protected organizer review at https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review. Sites saved version 6 deployed successfully from source `272347378bd6410c07d31afc6c5e893c0cbdd6f4`, environment revision 3. The audience remains public. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48239647306) passes all 27 Node checks, build and three FFmpeg tests.
 
+## Current-only private review update
+
+Private review now lists only current takes. Older take media and metadata exports are excluded. View and Delete controls appear for saved originals while processing is pending. The /review route remains private even with a trailing #/ fragment; public navigation uses root links so it cannot accidentally replace review with the capture funnel.
+
+The form calls its existing separate credential “Organizer access code.” It remains distinct from the premiere code. The private ignored organizer-access.txt file supplies the code and review link; no credential was changed or added to the public source.
+
+30 Node checks pass. New checks cover current-only private/media/export access, deletion before processing, no older-take revival, cancelled queued/running jobs, blocked late completion and harmless cancelled-job failure reports. Browser QA confirmed one current card, immediate original playback, Delete visibility and its confirmation dialog. Deleting a disposable local original through the authenticated backend left the review empty, without resurfacing its older take.
+
 ## Camcorder and reshoot update
 
 The published update replaces the upload form with name → vibe → in-frame camera → preview → upload. The consent checkbox is removed. Existing saved vibes display checkmarks and can be reshot. A saved replacement changes one current person/prompt slot while preserving earlier originals; unfinished/failed replacements cannot erase the previous valid take. A stale replacement ID is rejected. New compilation snapshots include only current approved takes and require fresh Chezka approval after a changed take.

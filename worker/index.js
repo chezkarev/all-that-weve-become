@@ -66,7 +66,9 @@ async function workerRoute(req,env,u){
   return json({job:j?{...j,snapshot:JSON.parse(j.snapshot)}:null});
  }
  const match=p.match(/^\/api\/worker\/jobs\/([^/]+)(?:\/(.*))?$/);if(!match)fail('Unknown worker operation.',404);
- const [,jobId,action='']=match;const j=await lease(req,env,jobId);
+ const [,jobId,action='']=match;
+ if(action==='fail'&&req.method==='POST'&&await q(env,"SELECT id FROM jobs WHERE id=? AND status='cancelled'",jobId).first())return json({ok:true,cancelled:true});
+ const j=await lease(req,env,jobId);
  if(action==='heartbeat'&&req.method==='POST'){const b=await body(req);await q(env,'UPDATE jobs SET lease_until=?,updated_at=?,progress=?,log=? WHERE id=?',new Date(Date.now()+12*60000).toISOString(),now(),Math.min(99,Math.max(0,Number(b.progress)||0)),clean(b.log,16000),jobId).run();return json({ok:true});}
  if(action==='source'&&req.method==='GET'){
   const snap=JSON.parse(j.snapshot),key=u.searchParams.get('key');const allowed=j.kind==='video'?[snap.video.original]:[...snap.clips.flatMap(v=>[v.original,v.processed]),snap.config.musicPath];if(!allowed.includes(key))fail('Source is outside this render snapshot.',403);return media(req,env,key,true);
@@ -84,11 +86,11 @@ async function workerRoute(req,env,u){
    const v=snap.video;const duration=Number(b.duration),width=Number(b.width),height=Number(b.height);
    if(!(duration>0&&duration<=snap.config.maxDuration+0.2&&width>0&&height>0))fail('Video metadata exceeds the configured limits.');
    const processed=`processed/${jobId}.mp4`,thumbnail=`thumbnail/${jobId}.jpg`;if(!await env.BUCKET.head(processed)||!await env.BUCKET.head(thumbnail))fail('Processed video assets are missing.');
-   await q(env,"UPDATE videos SET status='pending',duration=?,width=?,height=?,processed=?,thumbnail=?,probe=?,error=NULL WHERE id=?",duration,width,height,processed,thumbnail,JSON.stringify(b.probe||{}),v.id).run();
+   await q(env,"UPDATE videos SET status='pending',duration=?,width=?,height=?,processed=?,thumbnail=?,probe=?,error=NULL WHERE id=? AND status='processing'",duration,width,height,processed,thumbnail,JSON.stringify(b.probe||{}),v.id).run();
   }else{const key=`film/${jobId}.mp4`;if(!await env.BUCKET.head(key))fail('Rendered film is missing.');await q(env,'UPDATE jobs SET output=?,duration=? WHERE id=?',key,Number(b.duration)||0,jobId).run();}
-  await q(env,"UPDATE jobs SET status='complete',progress=100,updated_at=?,lease_token=NULL,lease_until=NULL WHERE id=?",now(),jobId).run();return json({ok:true});
+  await q(env,"UPDATE jobs SET status='complete',progress=100,updated_at=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running'",now(),jobId).run();return json({ok:true});
  }
- if(action==='fail'&&req.method==='POST'){const b=await body(req);await q(env,"UPDATE jobs SET status='failed',log=?,updated_at=?,lease_token=NULL,lease_until=NULL WHERE id=?",clean(b.error,16000),now(),jobId).run();if(j.kind==='video')await q(env,"UPDATE videos SET status='failed',error=? WHERE id=?",clean(b.error,1000),JSON.parse(j.snapshot).video.id).run();return json({ok:true});}
+ if(action==='fail'&&req.method==='POST'){const b=await body(req);await q(env,"UPDATE jobs SET status='failed',log=?,updated_at=?,lease_token=NULL,lease_until=NULL WHERE id=? AND status='running'",clean(b.error,16000),now(),jobId).run();if(j.kind==='video')await q(env,"UPDATE videos SET status='failed',error=? WHERE id=? AND status='processing'",clean(b.error,1000),JSON.parse(j.snapshot).video.id).run();return json({ok:true});}
  fail('Unknown worker operation.',404);
 }
 async function media(req,env,key,download=false){
@@ -121,7 +123,7 @@ async function api(req,env,u){
  if(p==='/api/login'&&req.method==='POST'){
   await limited(req,env,'login',60,900);const b=await body(req);const organizer=b.role==='admin';let valid=false;
   if(organizer)valid=!!env.ADMIN_PASSWORD&&await equal(String(b.code||''),env.ADMIN_PASSWORD);
-  if(!valid)fail('That code doesn’t match. Please check with the host.',401);
+  if(!valid)fail('Use Chezka’s private organizer code for this page.',401);
   const token=await makeSession(organizer?'admin':'guest',id(),env.SESSION_SECRET);
   return json({ok:true},200,{'Set-Cookie':`capsule=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`});
  }
@@ -164,7 +166,7 @@ async function api(req,env,u){
  if(upload){guest(s);const [,vid,action]=upload,v=await q(env,'SELECT * FROM videos WHERE id=?',vid).first();if(!v||v.owner!==s.sid)fail('This upload belongs to another session.',403);
   if(req.method==='DELETE'){if(v.status!=='uploading')fail('Only unfinished uploads can be cancelled.',409);await env.BUCKET.resumeMultipartUpload(v.original,v.upload_id).abort();await q(env,"UPDATE videos SET status='deleted' WHERE id=?",vid).run();return json({ok:true});}
   if(req.method==='GET')return json({status:v.status,error:v.error,parts:(await q(env,'SELECT part_number AS partNumber,etag,size FROM parts WHERE video_id=? ORDER BY part_number',vid).all()).results});
-  if(v.status!=='uploading'){if(action==='complete')return json({ok:true,status:v.status});fail('This upload is already complete.',409);}
+  if(v.status!=='uploading'){if(action==='complete'&&['processing','pending','approved'].includes(v.status))return json({ok:true,status:v.status});fail('This take is no longer available for upload.',409);}
   if(!open(c))fail('Submissions have closed. Ask the host to reopen them.',403);
   if(action==='parts'&&req.method==='PUT'){
    const n=Number(u.searchParams.get('part')),len=Number(req.headers.get('content-length'));const expected=Math.min(8*1024**2,v.size-(n-1)*8*1024**2);if(!Number.isInteger(n)||n<1||expected<=0||expected>8*1024**2||len!==expected)fail('Upload chunk size is invalid.');
@@ -174,7 +176,8 @@ async function api(req,env,u){
    const parts=(await q(env,'SELECT part_number AS partNumber,etag,size FROM parts WHERE video_id=? ORDER BY part_number',vid).all()).results;
    if(parts.length!==Math.ceil(v.size/(8*1024**2))||parts.reduce((a,b)=>a+b.size,0)!==v.size)fail('Some parts are missing. Retry the upload.');
    await env.BUCKET.resumeMultipartUpload(v.original,v.upload_id).complete(parts.map(({partNumber,etag})=>({partNumber,etag})));
-   const t=now();await env.DB.batch([q(env,"UPDATE videos SET status='processing' WHERE id=?",vid),q(env,"INSERT OR IGNORE INTO jobs(id,kind,status,created_at,updated_at,snapshot) VALUES(?,'video','queued',?,?,?)",`video-${vid}`,t,t,JSON.stringify({video:v,config:publicConfig(c)}))]);
+   const t=now();await env.DB.batch([q(env,"UPDATE videos SET status='processing' WHERE id=? AND status='uploading'",vid),q(env,"INSERT OR IGNORE INTO jobs(id,kind,status,created_at,updated_at,snapshot) SELECT ?,'video','queued',?,?,? WHERE EXISTS(SELECT 1 FROM videos WHERE id=? AND status='processing')",`video-${vid}`,t,t,JSON.stringify({video:v,config:publicConfig(c)}),vid)]);
+   const saved=await q(env,'SELECT status FROM videos WHERE id=?',vid).first();if(saved.status!=='processing')fail('This take was removed during the upload.',409);
    return json({ok:true,status:'processing',dispatched:await dispatch(env)});
   }
  }
@@ -182,14 +185,14 @@ async function api(req,env,u){
  if(vm){
   if(s?.role!=='admin'&&vm[2]!=='thumbnail')fail('Individual videos are reserved for Chezka’s review.',403);
   const v=await q(env,'SELECT * FROM videos WHERE id=?',vm[1]).first();
-  if(!v||v.status==='deleted'||(s?.role!=='admin'&&!(await currentTakes(env)).some(t=>t.id===v.id)))fail('Memory unavailable.',404);
+  if(!v||!(await currentTakes(env)).some(t=>t.id===v.id))fail('Memory unavailable.',404);
   return media(req,env,vm[2]==='play'?(v.processed||v.original):vm[2]==='thumbnail'?v.thumbnail:v.original,vm[2]==='original');
  }
  const fm=p.match(/^\/api\/films\/([^/]+)$/);
  if(fm){if(!premiereAllowed)fail('Enter the premiere code to watch the film.',401);const j=await q(env,"SELECT * FROM jobs WHERE id=? AND status='complete' AND kind='compilation'",fm[1]).first();if(!j||(s?.role!=='admin'&&(!j.published||(c.premiereAt&&Date.now()<Date.parse(c.premiereAt)))))fail('The film is not available yet.',404);return media(req,env,j.output,u.searchParams.has('download'));}
  if(p.startsWith('/api/admin/')){
   admin(s);
-  if(p==='/api/admin/state'){const snap=await timeline(env,c),current=new Set((await currentTakes(env)).map(v=>v.id));const premiereFilm=await q(env,"SELECT id,duration,created_at FROM jobs WHERE kind='compilation' AND status='complete' AND output IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1").first(),published=await q(env,"SELECT id FROM jobs WHERE kind='compilation' AND published=1 AND status='complete' LIMIT 1").first();return json({premiereFilm,premierePublished:!!published,config:publicConfig(c),videos:(await q(env,"SELECT * FROM videos WHERE status!='deleted' ORDER BY sort_order,created_at").all()).results.map(v=>({...v,current:current.has(v.id)})),messages:(await q(env,'SELECT * FROM messages ORDER BY created_at DESC').all()).results,jobs:(await q(env,'SELECT id,kind,status,created_at,updated_at,progress,log,output,duration,published,attempts FROM jobs ORDER BY created_at DESC LIMIT 100').all()).results,dispatchEnabled:!!env.GITHUB_DISPATCH_TOKEN,processingEnabled:env.PROCESSING_ENABLED==='true',timelineFingerprint:await fingerprint(snap),approval:await validApproval(snap,c.renderApproval)?c.renderApproval:null});}
+  if(p==='/api/admin/state'){const snap=await timeline(env,c);const premiereFilm=await q(env,"SELECT id,duration,created_at FROM jobs WHERE kind='compilation' AND status='complete' AND output IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1").first(),published=await q(env,"SELECT id FROM jobs WHERE kind='compilation' AND published=1 AND status='complete' LIMIT 1").first();return json({premiereFilm,premierePublished:!!published,config:publicConfig(c),videos:(await currentTakes(env)).map(v=>({...v,current:true})),messages:(await q(env,'SELECT * FROM messages ORDER BY created_at DESC').all()).results,jobs:(await q(env,'SELECT id,kind,status,created_at,updated_at,progress,log,output,duration,published,attempts FROM jobs ORDER BY created_at DESC LIMIT 100').all()).results,dispatchEnabled:!!env.GITHUB_DISPATCH_TOKEN,processingEnabled:env.PROCESSING_ENABLED==='true',timelineFingerprint:await fingerprint(snap),approval:await validApproval(snap,c.renderApproval)?c.renderApproval:null});}
   if(p==='/api/admin/premiere'&&req.method==='POST'){
    const b=await body(req);if(typeof b.published!=='boolean')fail('Choose whether to open the premiere.');
    const film=await q(env,"SELECT id FROM jobs WHERE kind='compilation' AND status='complete' AND output IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1").first();
@@ -215,17 +218,23 @@ async function api(req,env,u){
   if(vmatch&&req.method==='PUT'){const v=await q(env,'SELECT * FROM videos WHERE id=?',vmatch[1]).first();if(!v)fail('Memory not found.',404);const b=await body(req);const status=b.status??v.status;if(!['pending','approved','rejected'].includes(status))fail('This memory is still processing.');if(!v.processed)fail('Wait for video processing before moderation.');const start=Number(b.trim_start??v.trim_start),rawEnd=b.trim_end===undefined?v.trim_end:b.trim_end,end=rawEnd===''||rawEnd===null?null:Number(rawEnd);if(!Number.isFinite(start)||start<0||start>=v.duration||(end!==null&&(!Number.isFinite(end)||end<=start||end>v.duration)))fail('Trim points must be within the clip.');await q(env,'UPDATE videos SET status=?,contributor=?,caption=?,included=?,sort_order=?,trim_start=?,trim_end=? WHERE id=?',status,clean(b.contributor??v.contributor,80)||'A friend',clean(b.caption??v.caption,300),b.included===undefined?v.included:b.included?1:0,Number.isFinite(Number(b.sort_order))?Number(b.sort_order):v.sort_order,start,end,v.id).run();return json({ok:true});}
   if(vmatch&&req.method==='DELETE'){
    const v=await q(env,'SELECT * FROM videos WHERE id=?',vmatch[1]).first();if(!v)fail('Memory not found.',404);const active=(await q(env,"SELECT snapshot FROM jobs WHERE kind='compilation' AND status IN ('queued','running')").all()).results;if(active.some(j=>JSON.parse(j.snapshot).clips.some(x=>x.id===v.id)))fail('Wait for the active render to finish before deleting this original.',409);
-   if(v.status==='uploading')await env.BUCKET.resumeMultipartUpload(v.original,v.upload_id).abort();for(const key of [v.original,v.processed,v.thumbnail].filter(Boolean))await env.BUCKET.delete(key);await q(env,"UPDATE videos SET status='deleted' WHERE id=?",v.id).run();return json({ok:true});
+   const current=(await currentTakes(env)).some(t=>t.id===v.id);
+   const affected=current?(await q(env,"SELECT * FROM videos WHERE contributor=? AND category=? AND status!='deleted'",v.contributor,v.category).all()).results:[v];
+   const changes=[];for(const take of affected){changes.push(q(env,"UPDATE jobs SET status='cancelled',lease_token=NULL,lease_until=NULL,updated_at=?,log=? WHERE id=? AND kind='video' AND status IN ('queued','running','failed')",now(),'Removed from Chezka’s current videos.',`video-${take.id}`));if(take.id!==v.id)changes.push(q(env,"UPDATE videos SET status='archived' WHERE id=?",take.id));}
+   changes.push(q(env,"UPDATE videos SET status='deleted' WHERE id=?",v.id));await env.DB.batch(changes);
+   for(const take of affected)if(take.status==='uploading'&&take.upload_id)try{await env.BUCKET.resumeMultipartUpload(take.original,take.upload_id).abort();}catch{}
+   for(const key of [v.original,v.processed,v.thumbnail,`processed/video-${v.id}.mp4`,`thumbnail/video-${v.id}.jpg`].filter(Boolean))await env.BUCKET.delete(key);
+   return json({ok:true});
   }
   const mm=p.match(/^\/api\/admin\/messages\/([^/]+)$/);if(mm&&req.method==='PUT'){const b=await body(req);await q(env,'UPDATE messages SET approved=?,include_film=? WHERE id=?',b.approved?1:0,b.include_film?1:0,mm[1]).run();return json({ok:true});}
   if(mm&&req.method==='DELETE'){await q(env,'DELETE FROM messages WHERE id=?',mm[1]).run();return json({ok:true});}
   if(p==='/api/admin/approve-compilation'&&req.method==='POST'){const approval=await approveTimeline(env,c,await body(req));return json({ok:true,approval});}
   if(p==='/api/admin/render'&&req.method==='POST'){const approval=await approveTimeline(env,c,await body(req));const jobId=await enqueue(env,{...c,renderApproval:approval});return json({id:jobId,dispatched:await dispatch(env)});}
   const jm=p.match(/^\/api\/admin\/jobs\/([^/]+)$/);if(jm&&req.method==='PUT'){
-   const j=await q(env,'SELECT * FROM jobs WHERE id=?',jm[1]).first();if(!j)fail('Job not found.',404);const b=await body(req);if(b.retry){if(j.status!=='failed')fail('Only a failed job can be retried.');const snap=JSON.parse(j.snapshot);if(j.kind==='compilation'&&(b.confirm!==true||b.approvedBy!=='Chezka'||!await validApproval(snap,snap.approval)))fail('Chezka must approve this saved edit before retrying.',409);await q(env,"UPDATE jobs SET status='queued',attempts=0,updated_at=? WHERE id=?",now(),j.id).run();if(j.kind==='video')await q(env,"UPDATE videos SET status='processing',error=NULL WHERE id=?",snap.video.id).run();await dispatch(env);}else{if(j.status!=='complete'||j.kind!=='compilation')fail('Only a completed film can be published.');await q(env,'UPDATE jobs SET published=? WHERE id=?',b.published?1:0,j.id).run();}return json({ok:true});
+   const j=await q(env,'SELECT * FROM jobs WHERE id=?',jm[1]).first();if(!j)fail('Job not found.',404);const b=await body(req);if(b.retry){if(j.status!=='failed')fail('Only a failed job can be retried.');const snap=JSON.parse(j.snapshot);if(j.kind==='compilation'&&(b.confirm!==true||b.approvedBy!=='Chezka'||!await validApproval(snap,snap.approval)))fail('Chezka must approve this saved edit before retrying.',409);if(j.kind==='video'){const v=await q(env,'SELECT status FROM videos WHERE id=?',snap.video.id).first();if(!v||['deleted','archived'].includes(v.status))fail('This take was removed.',409);}await q(env,"UPDATE jobs SET status='queued',attempts=0,updated_at=? WHERE id=?",now(),j.id).run();if(j.kind==='video')await q(env,"UPDATE videos SET status='processing',error=NULL WHERE id=?",snap.video.id).run();await dispatch(env);}else{if(j.status!=='complete'||j.kind!=='compilation')fail('Only a completed film can be published.');await q(env,'UPDATE jobs SET published=? WHERE id=?',b.published?1:0,j.id).run();}return json({ok:true});
   }
   if(jm&&req.method==='DELETE'){const j=await q(env,'SELECT * FROM jobs WHERE id=?',jm[1]).first();if(!j)fail('Job not found.',404);if(['queued','running'].includes(j.status))fail('Active jobs cannot be deleted.',409);if(j.published)fail('Unpublish a film before deleting it.',409);if(j.output)await env.BUCKET.delete(j.output);await q(env,'DELETE FROM jobs WHERE id=?',j.id).run();return json({ok:true});}
-  if(p==='/api/admin/export')return json({exported_at:now(),config:publicConfig(c),videos:(await q(env,"SELECT * FROM videos WHERE status!='deleted'").all()).results,messages:(await q(env,'SELECT * FROM messages').all()).results,jobs:(await q(env,"SELECT id,created_at,output,status,duration FROM jobs WHERE kind='compilation'").all()).results},200,{'Content-Disposition':'attachment; filename="friendsgiving-archive.json"'});
+  if(p==='/api/admin/export')return json({exported_at:now(),config:publicConfig(c),videos:await currentTakes(env),messages:(await q(env,'SELECT * FROM messages').all()).results,jobs:(await q(env,"SELECT id,created_at,output,status,duration FROM jobs WHERE kind='compilation'").all()).results},200,{'Content-Disposition':'attachment; filename="friendsgiving-archive.json"'});
  }
  fail('This page could not be found.',404);
 }

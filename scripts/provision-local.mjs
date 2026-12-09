@@ -10,6 +10,6 @@ else{
 credentials.PREMIERE_CODE ||= credentials.GUEST_CODE || 'together-'+randomBytes(6).toString('hex');
 delete credentials.GUEST_CODE;
 writeFileSync('.local/credentials.json',JSON.stringify(credentials,null,2));
-writeFileSync('organizer-access.txt',`PRIVATE — do not commit or share this file.\n\nWebsite: https://all-that-weve-become.unhurriedmesa16.chatgpt.site\nChezka’s desk: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/#/admin\n\nOrganizer password: ${credentials.ADMIN_PASSWORD}\n\nPremiere code: ${credentials.PREMIERE_CODE}\n\nUploads and the public checklist need no code. Share only the premiere code with friends.\nChezka must sign in and approve the edit before compilation.\nKeep this file in a secure password manager.\n`);
+writeFileSync('organizer-access.txt',`PRIVATE — do not commit or share this file.\n\nWebsite: https://all-that-weve-become.unhurriedmesa16.chatgpt.site\nChezka’s private review: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review\n\nOrganizer access code: ${credentials.ADMIN_PASSWORD}\n\nPremiere code: ${credentials.PREMIERE_CODE}\n\nUploads and the public checklist need no code. Share only the premiere code with friends.\nUse the organizer access code on the private review page to view/delete current videos and approve compilation.\nKeep this file in a secure password manager.\n`);
 if(process.argv.includes('--export-for-provisioning'))process.stdout.write(JSON.stringify(credentials));
 else console.log('Local secret files are ready and excluded from Git.');
