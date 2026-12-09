@@ -31,10 +31,11 @@ export class MemoryRecorder{
  paintHUD(){
   const c=this.hudContext;if(!c)return;c.clearRect(0,0,1280,720);
   const shade=c.createRadialGradient(640,360,170,640,360,720);shade.addColorStop(0,'#0000');shade.addColorStop(1,'#1a100866');c.fillStyle=shade;c.fillRect(0,0,1280,720);
-  c.fillStyle='#f7f1e1';c.strokeStyle='#f7f1e1';c.lineWidth=2;c.shadowColor='#000b';c.shadowBlur=4;c.font='24px monospace';c.fillText('HD',48,61);c.font='17px monospace';c.fillText('720 · 24 fps',48,86);c.font='20px monospace';c.fillText('16:9  VINTAGE',265,61);
-  const labels=frameLabels({name:this.name,prompt:this.prompt,elapsed:this.elapsed});c.font='26px monospace';c.fillText(labels.timer,815,61);c.fillStyle='#c94537';c.beginPath();c.arc(1110,53,6,0,Math.PI*2);c.fill();c.fillStyle='#f7f1e1';c.fillText('REC',1130,62);
-  c.beginPath();for(const[x,y,dx,dy]of [[30,30,1,1],[1250,30,-1,1],[30,690,1,-1],[1250,690,-1,-1]]){c.moveTo(x+dx*40,y);c.lineTo(x,y);c.lineTo(x,y+dy*40);}c.moveTo(622,360);c.lineTo(658,360);c.moveTo(640,342);c.lineTo(640,378);c.stroke();
-  c.font='26px monospace';c.fillText(labels.name.toUpperCase(),48,526);c.font='23px monospace';c.fillText(labels.prompt,48,563,1080);c.font='19px monospace';c.fillText('LEFTOVERS FRIENDSGIVING 2026',48,656);c.textAlign='right';c.fillText(labels.clock,1232,656);c.textAlign='left';
+  c.fillStyle='#f7f1e1';c.strokeStyle='#f7f1e1';c.lineWidth=2;c.shadowColor='#000b';c.shadowBlur=4;
+  const labels=frameLabels({name:this.name,prompt:this.prompt,elapsed:this.elapsed});c.font='28px monospace';c.fillText(labels.name.toUpperCase(),48,63,850);c.font='23px monospace';c.fillText(labels.prompt,48,101,850);
+  c.font='26px monospace';c.textAlign='right';c.fillText(labels.timer,1207,63);c.textAlign='left';c.fillStyle='#c94537';c.beginPath();c.arc(1226,54,6,0,Math.PI*2);c.fill();c.fillStyle='#f7f1e1';
+  c.beginPath();for(const[x,y,dx,dy]of [[30,30,1,1],[1250,30,-1,1],[30,690,1,-1],[1250,690,-1,-1]]){c.moveTo(x+dx*40,y);c.lineTo(x,y);c.lineTo(x,y+dy*40);}c.stroke();
+  c.font='19px monospace';c.fillText(labels.title,48,656);c.textAlign='right';c.fillText(labels.clock,1232,656);c.textAlign='left';
  }
  sourceLandscape(){return isLandscapeSource(this.video.videoWidth,this.video.videoHeight);}
  canRecord(){return this.landscape()&&this.sourceLandscape();}
