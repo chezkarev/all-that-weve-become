@@ -4,4 +4,4 @@ const count=Number(process.env.GIT_CONFIG_COUNT||0);
 process.env[`GIT_CONFIG_KEY_${count}`]='safe.directory';
 process.env[`GIT_CONFIG_VALUE_${count}`]=realpathSync('.').replaceAll('\\','/');
 process.env.GIT_CONFIG_COUNT=String(count+1);
-await import('file:///C:/Users/Cheska/.codex/plugins/cache/openai-curated-remote/sites/1.1.7/scripts/site-workflow.mjs');
+await import('file:///C:/Users/Cheska/.codex/plugins/cache/openai-curated-remote/sites/1.2.5/scripts/site-workflow.mjs');

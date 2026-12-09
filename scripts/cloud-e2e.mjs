@@ -26,12 +26,12 @@ if(mode==='upload'){
  writeFileSync(recordPath,JSON.stringify(record,null,2));
  await Promise.all(files.map(async(filename,i)=>{
   const file=readFileSync('.local/fixtures/'+filename);
-  const r=await request('/api/uploads',{method:'POST',role:'guest',data:{filename,size:file.length,contributor:'Pau',caption:'Disposable pipeline verification · '+filename,category:'Behind the Scenes',crop:filename==='portrait.webm'}});
+  const r=await request('/api/uploads',{method:'POST',role:'guest',data:{filename,size:file.length,contributor:['Pau','Miguel','Champaine','Janna'][i],caption:'Disposable pipeline verification · '+filename,category:'Behind the Scenes',crop:filename==='portrait.webm'}});
   const vid=r.data.id;record.videos.push(vid);record.jobs.push('video-'+vid);writeFileSync(recordPath,JSON.stringify(record,null,2));
   for(let start=0,n=1;start<file.length;start+=8*1024**2,n++)await request(`/api/uploads/${vid}/parts?part=${n}`,{method:'PUT',role:'guest',raw:file.subarray(start,start+8*1024**2),headers:{'Content-Type':'application/octet-stream'}});
   const resumed=await request('/api/uploads/'+vid,{role:'guest'});assert.ok(resumed.data.parts.length>0);
   await request(`/api/uploads/${vid}/complete`,{method:'POST',data:{},role:'guest'});
-  await request(`/api/media/${vid}/play`,{role:'guest',expect:404});
+  await request(`/api/media/${vid}/play`,{role:'guest',expect:403});
   console.log(`Uploaded synthetic ${filename}; confirmed pending footage is hidden.`);
  }));
  console.log('Four concurrent uploads saved to cloud storage and queued for real processing.');
@@ -44,9 +44,9 @@ if(mode==='upload'){
   const s=(await request('/api/admin/state')).data;
   for(const [order,vid] of record.videos.entries()){
    const v=s.videos.find(x=>x.id===vid);assert.ok(v);assert.equal(v.status,'pending',v.error||'Video has not completed processing.');assert.ok(v.processed&&v.thumbnail);assert.ok(v.duration>0);
-   await request('/api/media/'+vid+'/original',{role:'guest',expect:404});
+   await request('/api/media/'+vid+'/original',{role:'guest',expect:403});
    await request('/api/admin/videos/'+vid,{method:'PUT',data:{status:'approved',sort_order:10-order,trim_start:.1,trim_end:v.duration-.1}});
-   const play=await request('/api/media/'+vid+'/play',{role:'guest',headers:{Range:'bytes=0-63'},expect:206});assert.equal(play.data.length,64);
+   const play=await request('/api/media/'+vid+'/play',{role:'admin',headers:{Range:'bytes=0-63'},expect:206});assert.equal(play.data.length,64);
    await request('/api/media/'+vid+'/original',{role:'guest',expect:403});
    console.log(`Validated actual ${v.width}×${v.height} display orientation, moderation and range playback.`);
   }

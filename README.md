@@ -7,7 +7,7 @@ The visual system follows the supplied garden-party mood board: Old Lace `#F7F1E
 ## Production addresses
 
 - Website: https://all-that-weve-become.unhurriedmesa16.chatgpt.site
-- Organizer: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/#/admin
+- Chezka’s review: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review
 - Source: https://github.com/chezkarev/all-that-weve-become (public; no event media or credentials)
 - Printable invitation: `/invite.html`; QR asset: `/qr.svg`
 
@@ -52,9 +52,9 @@ Open `http://127.0.0.1:4173`. No dependency install is required. Development wit
 | `GITHUB_REPOSITORY` | `chezkarev/all-that-weve-become` |
 | `GITHUB_DISPATCH_TOKEN` | Optional fine-grained GitHub token restricted to this repository and Actions write permission |
 
-The public landing page opens directly to upload controls, six fixed name buttons, retained moment categories and a public upload checklist. No gathering code or account is required. A code-free join creates a signed, HttpOnly, Secure, SameSite=Strict ownership cookie for uploads and notes. A check appears only after the original has been completely uploaded; pending/processing clips count, incomplete/failed/rejected clips do not. Category checkmarks show the selected contributor’s saved categories. Names are attribution, not verified identity.
+The public landing page starts with “Who’s saving this moment?” and six fixed names, then “What’s the vibe?” and the retained moment prompts, then an in-frame recorder. No consent checkbox is shown. No gathering code or account is required. A code-free join creates a signed, HttpOnly, Secure, SameSite=Strict ownership cookie for uploads and notes. A check appears only after the original has been completely uploaded; pending/processing clips count, incomplete/failed/rejected clips do not. There is one current take per name and prompt. Replacement initialization must name that prompt’s current take ID; stale replacement requests return 409. Completing a replacement changes the current slot without deleting earlier originals. Failed reshoots fall back to the previous valid take. Older takes remain available in the protected review page, while only current approved takes enter a new film timeline. Category checkmarks show the selected contributor’s saved categories. Names are attribution, not verified identity.
 
-Approved clips and approved unsealed notes are publicly readable. Pending originals stay private. All browser writes check Origin and relevant endpoints are rate limited. Choosing Chezka does not grant organizer authority: `/#/admin` requires the separate strong organizer password. All admin routes enforce that role on the server.
+Public Memories shows current saved takes as locked still cards, including clips still preparing. Individual video playback and original downloads are organizer-only, even for someone who has unlocked the premiere. Current-take thumbnails and approved unsealed notes are publicly readable. All browser writes check Origin and relevant endpoints are rate limited. Choosing Chezka does not grant organizer authority: `/#/admin` requires the separate strong organizer password. All admin routes enforce that role on the server.
 
 Only the premiere uses `PREMIERE_CODE`. Unlocking creates a separate 12-hour signed premiere cookie. Both premiere metadata and direct film playback/download enforce it, plus publication and premiere-time checks. A signed-in organizer may preview their film. The organizer can replace the premiere code; only a one-way hash is stored. Rotate `SESSION_SECRET` and redeploy to revoke all existing sessions. Keep credentials out of the public source.
 
@@ -70,12 +70,13 @@ Media is private by default and accessed only through server-authorized routes. 
 
 ## Upload workflow
 
-1. Choose your name and “Moment belongs in” category. Record video inside the website, or choose existing video files. No photo capture control is provided.
-2. The themed recorder uses getUserMedia and MediaRecorder locally in the browser, with a live 16:9 canvas view, elapsed timer, stop button, duration/size limits and a “Keep a copy” link. It requests the device camera and microphone only after the user clicks Record video. It does not open the native camera app. Recording starts only in landscape and stops on rotation or when backgrounded. Browsers may refuse orientation locking; the landscape guard still applies. This requires HTTPS and camera/microphone permission. Hardware and browser support vary. Existing files get a rotation-aware preview; unsupported HEVC preview is deferred to server validation.
-3. Portrait clips show a warning. Preserve proportions in a landscape letterbox, choose a center crop, or remove and replace the file. Video is never stretched.
-4. Upload into private R2 multipart storage in 8 MiB chunks, with at most two parallel videos. Receipts are durable in D1. Pause/retry keeps completed chunks. After a reload, choose the same original on the same device and guest session to resume. Browsers cannot silently reopen phone files after a reload.
+1. Choose a name, then a vibe. Saved vibe cards show a check and offer a reshoot. The camera frame contains the Record/Stop button and optional existing-video chooser.
+2. The camcorder frame follows the supplied viewfinder reference, with corner marks, crosshair, contributor, prompt, elapsed timer, UTC+8 clock and “Leftovers Friendsgiving 2026.” In-page captures bake those overlays and a subtle vintage treatment into a 1280×720 landscape video. The recorder requests 24fps and uses a 2.2 Mbps video target; actual device frame delivery varies. Native video handles idle preview; canvas compositing runs only during recording, with cached context/HUD, and UI updates skip unchanged state. No hardware permission is requested until Record is clicked. HTTPS and camera/microphone permission are required. Browser orientation locking may be unavailable; a landscape guard still applies.
+
+3. Preview the complete local take before choosing Upload or Replace saved take. Reshoot discards the local preview and returns to the same prompt. Existing portrait files preview in their original proportions and use a proportional center crop for the prepared landscape copy. In-page recording requires landscape.
+4. Upload into private R2 multipart storage in 8 MiB chunks, one take at a time. Receipts are durable in D1. Pause/retry keeps completed chunks. After a reload, choose the same original on the same device and guest session to resume. Browsers cannot silently reopen phone files after a reload.
 5. Complete the multipart object, queue a real worker job, and retain the original. FFprobe verifies the actual container/codec/duration, handles rotation metadata and audio presence, and rejects unsupported/malformed media.
-6. FFmpeg writes a 720p H.264/AAC gallery copy and JPEG thumbnail. The organizer approves the memory. The gallery polls every 12 seconds while visible and keeps category/sort filters.
+6. FFmpeg writes a 720p H.264/AAC gallery copy and JPEG thumbnail. The organizer approves the memory. Public cards poll every 20 seconds while visible and update only when their data changes. Capture polling pauses during camera/preview. The organizer review uses lazy posters and a single on-demand player.
 
 Default upload limit: 100 MiB and 120 seconds. Organizer settings permit up to 250 MiB and 600 seconds. Recommend 5–15 seconds. Original upload reservation defaults to 8 GiB; derivatives and versioned films need additional space. If the browser cannot preview a clip, final validity is determined after server processing. MIME and filename checks alone are never treated as proof of a valid video.
 
@@ -116,11 +117,13 @@ After code changes, run the tests and build. For Sites, use the official source-
 
 ## Organizer guide
 
-- **Clips:** preview, approve/reject, edit names/captions, set order numbers, include/exclude, trim, download original, delete.
-- **Settings:** title, dates, cutoff, open/close, premiere code, limits, original downloads, sealed-capsule visibility, QR and exports.
+- **All videos:** preview, approve/reject, edit names/captions, set order numbers, include/exclude, trim, download original, delete.
+- **Settings:** title, dates, cutoff, open/close, premiere code, limits, sealed-capsule visibility, QR and exports.
 - **Compile:** resolution, treatment, titles, music upload/preview/levels, generate, stage progress, errors/retry, preview, publish/unpublish, download. Publication is manual; premiere time also gates guest visibility.
 - **Notes:** approve scrapbook visibility and select film overlays. Selecting a sealed capsule note for a film can reveal its contents in that film; this control says so explicitly.
 - **Keepsakes:** real-URL QR, printable invite, metadata export, written-message export. Use `renderer/backup.py` for all approved originals. A bulk ZIP server job is not implemented.
+
+The protected `/review` link displays every retained take and supports original preview before the playback copy is prepared. Its Premiere switch opens the newest completed film immediately (clearing any future premiere timestamp), or closes all published films. The switch cannot compile a film, is disabled without a completed film, and never removes the premiere-code requirement.
 
 ## Testing
 

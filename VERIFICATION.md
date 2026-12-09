@@ -6,6 +6,18 @@ Updated on 9 December 2026. The new code is committed and pushed as `821af6671be
 
 The new build removes the general code, opens the public upload checklist, protects only the premiere with its separate code and requires Chezka’s password plus explicit compilation approval. The website and GitHub source remain public as authorized. GitHub-hosted processing is enabled on standard Linux runners.
 
+## Camcorder and reshoot update
+
+The next source update replaces the single-page upload form with name → vibe → in-frame camera → preview → upload. The consent checkbox is removed. Existing saved vibes display checkmarks and can be reshot. A saved replacement changes one current person/prompt slot while preserving earlier originals; unfinished/failed replacements cannot erase the previous valid take. A stale replacement ID is rejected. New compilation snapshots include only current approved takes and require fresh Chezka approval after a changed take.
+
+Public Memories displays current locked cards, including preparing clips. Public individual playback and originals return 403 even after premiere unlock. The protected /review page shows every retained take, permits original preview before processing, and has a Premiere switch for the newest completed film. Opening the switch does not compile a film or remove its code. Closing it unpublishes all films. The switch was tested in both directions using a disposable local test film.
+
+27 Node tests pass, covering replacement scope/staleness, one-current-take behavior, fallback after failure, retained originals, timeline invalidation, unplayable public memories, protected original fallback and organizer-only premiere control, plus the prior access/recording checks. Browser QA passed name/vibe flow, preview, upload without consent, selecting the same file again, reshoot replacement, saved checks, locked cards with no video elements/play controls, separate review login, private original playback, review navigation and premiere on/off controls. Phone 390px and desktop 1440px layouts were inspected; the Record button stays within the camera frame.
+
+A visible synthetic-camera browser test passes idle-preview compositing avoidance, portrait guard, live timer/frame delivery, rotation stop, nonempty landscape output, duration, track cleanup and denied-permission handling. It uses the production recorder class without hardware camera/microphone. The H.264/AAC 1280×720 recording passed FFmpeg normalization and full decoding. An extracted encoded frame visibly contains the vintage treatment, contributor, prompt, timer, actual UTC+8 clock and event title.
+
+Native video handles idle preview; compositing runs only while recording at a target 24fps, with cached context/HUD and a lower bitrate. Polling skips unchanged data and pauses on the camera step. These changes address observed sources of extra work; physical phone performance remains unmeasured.
+
 ## Deployment and source
 
 - Native Sites production deployments succeeded at https://all-that-weve-become.unhurriedmesa16.chatgpt.site.

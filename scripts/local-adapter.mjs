@@ -9,6 +9,7 @@ export function localEnv(root,credentials={}){
  const sqlite=new DatabaseSync(path.join(root,'data.sqlite'));
  sqlite.exec('PRAGMA journal_mode=WAL');
  if(!sqlite.prepare("SELECT name FROM sqlite_master WHERE name='settings'").get())sqlite.exec(readFileSync('drizzle/0000_memory_capsule.sql','utf8'));
+ sqlite.exec(readFileSync('drizzle/0001_current_takes.sql','utf8'));
  const DB={prepare(sql){return{bind(...args){const stmt=sqlite.prepare(sql);return{async first(){return stmt.get(...args)||null;},async all(){return{results:stmt.all(...args)};},async run(){return stmt.run(...args);},_run(){return stmt.run(...args);}};}};},async batch(statements){sqlite.exec('BEGIN IMMEDIATE');try{const r=statements.map(x=>x._run());sqlite.exec('COMMIT');return r;}catch(e){sqlite.exec('ROLLBACK');throw e;}}};
  const mediaRoot=path.join(root,'media'),uploadRoot=path.join(root,'multipart');mkdirSync(mediaRoot,{recursive:true});mkdirSync(uploadRoot,{recursive:true});
  const safe=(base,key)=>{if(key.includes('..')||key.startsWith('/')||key.includes('\\'))throw new Error('Unsafe key');return path.join(base,key);};

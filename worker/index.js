@@ -16,6 +16,10 @@ async function sign(s,secret){const k=await crypto.subtle.importKey('raw',enc.en
 export async function makeSession(role,sid,secret,ttl=86400000*7){const p=b64(enc.encode(JSON.stringify({role,sid,exp:Date.now()+ttl})));return `${p}.${await sign(p,secret)}`;}
 async function session(req,env,cookieName='capsule'){try{const prefix=cookieName+'=',token=(req.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(prefix))?.slice(prefix.length);if(!token||!env.SESSION_SECRET)return null;const [p,s]=token.split('.');if(!s||!await equal(s,await sign(p,env.SESSION_SECRET)))return null;const v=JSON.parse(new TextDecoder().decode(unb64(p)));return v.exp>Date.now()?v:null;}catch{return null;}}
 const q=(env,sql,...args)=>env.DB.prepare(sql).bind(...args);
+// One current completed take per contributor/prompt. Originals stay intact;
+// an interrupted or failed reshoot never hides the previous valid take.
+const CURRENT="v.status IN ('processing','pending','approved') AND NOT EXISTS (SELECT 1 FROM videos n WHERE n.contributor=v.contributor AND n.category=v.category AND n.status IN ('processing','pending','approved') AND (n.created_at>v.created_at OR (n.created_at=v.created_at AND n.id>v.id)))";
+async function currentTakes(env){return (await q(env,`SELECT v.* FROM videos v WHERE ${CURRENT} ORDER BY v.created_at,v.id`).all()).results;}
 async function config(env){const row=await q(env,'SELECT data FROM settings WHERE id=1').first();return {...DEFAULTS,...(row?JSON.parse(row.data):{})};}
 async function saveConfig(env,c){await q(env,'INSERT INTO settings(id,data) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',JSON.stringify(c)).run();}
 function publicConfig(c){const {guestCodeHash,premiereCodeHash,renderApproval,...safe}=c;return safe;}
@@ -25,7 +29,7 @@ function admin(s){if(!s)fail('Chezka must sign in first.',401);if(s.role!=='admi
 function guest(s){if(!s||!['guest','admin'].includes(s.role))fail('Start a new upload session.',401);}
 async function body(req){try{return await req.json();}catch{fail('A valid JSON request is required.');}}
 async function timeline(env,c){
- const clips=(await q(env,"SELECT * FROM videos WHERE status='approved' AND included=1 AND processed IS NOT NULL ORDER BY sort_order,created_at,id").all()).results;
+ const clips=(await q(env,`SELECT v.* FROM videos v WHERE ${CURRENT} AND v.status='approved' AND v.included=1 AND v.processed IS NOT NULL ORDER BY v.sort_order,v.created_at,v.id`).all()).results;
  const notes=(await q(env,'SELECT contributor,body FROM messages WHERE approved=1 AND include_film=1 ORDER BY created_at').all()).results;
  return {config:publicConfig(c),clips,notes};
 }
@@ -123,12 +127,12 @@ async function api(req,env,u){
  }
  if(p==='/api/logout'&&req.method==='POST')return json({ok:true},200,{'Set-Cookie':'capsule=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0'});
  if(p==='/api/checklist'){
-  const rows=(await q(env,"SELECT contributor,category,COUNT(*) AS count FROM videos WHERE status IN ('processing','pending','approved') GROUP BY lower(contributor),category").all()).results;
-  return json({people:PEOPLE.map(name=>{const own=rows.filter(r=>r.contributor.toLowerCase()===name.toLowerCase());return{name,uploaded:own.length>0,uploads:own.reduce((n,r)=>n+r.count,0),categories:own.map(r=>r.category)};})});
+  const rows=await currentTakes(env);
+  return json({people:PEOPLE.map(name=>{const own=rows.filter(r=>r.contributor.toLowerCase()===name.toLowerCase());return{name,uploaded:own.length>0,uploads:own.length,categories:own.map(r=>r.category),moments:own.map(r=>({id:r.id,category:r.category,status:r.status,created_at:r.created_at}))};})});
  }
  if(p==='/api/gallery'){
-  const videos=(await q(env,"SELECT id,contributor,caption,category,created_at,duration,thumbnail FROM videos WHERE status='approved' ORDER BY created_at,id").all()).results;
-  const stats=await q(env,"SELECT COUNT(*) AS memories,COUNT(DISTINCT lower(contributor)) AS contributors,COALESCE(SUM(duration),0) AS duration FROM videos WHERE status='approved'").first();
+  const takes=await currentTakes(env),videos=takes.map(v=>({id:v.id,contributor:v.contributor,caption:v.caption,category:v.category,created_at:v.created_at,duration:v.duration,thumbnail:!!v.thumbnail,status:v.status,locked:true}));
+  const stats={memories:videos.length,contributors:new Set(videos.map(v=>v.contributor)).size,duration:videos.reduce((n,v)=>n+v.duration,0)};
   const film=await q(env,"SELECT id,status,progress,duration,published,created_at FROM jobs WHERE kind='compilation' AND status='complete' AND published=1 ORDER BY created_at DESC LIMIT 1").first();
   return json({videos,stats,film:premiereAllowed&&film&&(!c.premiereAt||Date.now()>=Date.parse(c.premiereAt))?film:null});
  }
@@ -148,11 +152,13 @@ async function api(req,env,u){
   guest(s);
   if(!open(c))fail('The host has closed submissions.',403);await limited(req,env,'uploads',60);const b=await body(req);
   if(!PEOPLE.includes(b.contributor)||!CATEGORIES.includes(b.category))fail('Choose one of the six names and a moment.');
+  const previous=(await currentTakes(env)).find(v=>v.contributor===b.contributor&&v.category===b.category);
+  if((previous&&b.replaceId!==previous.id)||(!previous&&b.replaceId))fail('This prompt changed. Review its current take before replacing it.',409);
   if(!Number.isInteger(b.size)||b.size<32||b.size>c.maxFileMB*1024**2)fail(`Choose a video smaller than ${c.maxFileMB} MB.`);
   const ext=String(b.filename||'').toLowerCase().split('.').pop();if(!['mp4','mov','webm','m4v'].includes(ext))fail('Choose an MP4, MOV, M4V or WebM video.');
   const used=await q(env,"SELECT COALESCE(SUM(size),0) AS bytes FROM videos WHERE status!='deleted'").first();if(used.bytes+b.size>c.maxStorageGB*1024**3)fail('The gathering’s storage limit has been reached.',413);
   const vid=id(),key=`originals/${vid}.${ext}`,mime={mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',m4v:'video/mp4'}[ext];const multipart=await env.BUCKET.createMultipartUpload(key,{httpMetadata:{contentType:mime}});
-  await q(env,'INSERT INTO videos(id,contributor,caption,category,original,created_at,size,mime,owner,upload_id,crop) VALUES(?,?,?,?,?,?,?,?,?,?,?)',vid,clean(b.contributor,80),clean(b.caption,300),b.category,key,now(),b.size,mime,s.sid,multipart.uploadId,b.crop?1:0).run();return json({id:vid,partSize:8*1024**2});
+  await q(env,'INSERT INTO videos(id,contributor,caption,category,original,created_at,size,mime,owner,upload_id,crop) VALUES(?,?,?,?,?,?,?,?,?,?,?)',vid,clean(b.contributor,80),clean(b.caption,300),b.category,key,new Date(Math.max(Date.now(),previous?Date.parse(previous.created_at)+1:0)).toISOString(),b.size,mime,s.sid,multipart.uploadId,b.crop?1:0).run();return json({id:vid,partSize:8*1024**2});
  }
  const upload=p.match(/^\/api\/uploads\/([^/]+)(?:\/(parts|complete))?$/);
  if(upload){guest(s);const [,vid,action]=upload,v=await q(env,'SELECT * FROM videos WHERE id=?',vid).first();if(!v||v.owner!==s.sid)fail('This upload belongs to another session.',403);
@@ -173,12 +179,25 @@ async function api(req,env,u){
   }
  }
  const vm=p.match(/^\/api\/media\/([^/]+)\/(play|thumbnail|original)$/);
- if(vm){const v=await q(env,'SELECT * FROM videos WHERE id=?',vm[1]).first();if(!v||v.status==='deleted'||(s?.role!=='admin'&&v.status!=='approved'))fail('Memory unavailable.',404);if(vm[2]==='original'&&s?.role!=='admin'&&!c.guestDownloads)fail('Original downloads are reserved for Chezka.',403);return media(req,env,vm[2]==='play'?v.processed:vm[2]==='thumbnail'?v.thumbnail:v.original,vm[2]==='original');}
+ if(vm){
+  if(s?.role!=='admin'&&vm[2]!=='thumbnail')fail('Individual videos are reserved for Chezka’s review.',403);
+  const v=await q(env,'SELECT * FROM videos WHERE id=?',vm[1]).first();
+  if(!v||v.status==='deleted'||(s?.role!=='admin'&&!(await currentTakes(env)).some(t=>t.id===v.id)))fail('Memory unavailable.',404);
+  return media(req,env,vm[2]==='play'?(v.processed||v.original):vm[2]==='thumbnail'?v.thumbnail:v.original,vm[2]==='original');
+ }
  const fm=p.match(/^\/api\/films\/([^/]+)$/);
  if(fm){if(!premiereAllowed)fail('Enter the premiere code to watch the film.',401);const j=await q(env,"SELECT * FROM jobs WHERE id=? AND status='complete' AND kind='compilation'",fm[1]).first();if(!j||(s?.role!=='admin'&&(!j.published||(c.premiereAt&&Date.now()<Date.parse(c.premiereAt)))))fail('The film is not available yet.',404);return media(req,env,j.output,u.searchParams.has('download'));}
  if(p.startsWith('/api/admin/')){
   admin(s);
-  if(p==='/api/admin/state'){const snap=await timeline(env,c);return json({config:publicConfig(c),videos:(await q(env,"SELECT * FROM videos WHERE status!='deleted' ORDER BY sort_order,created_at").all()).results,messages:(await q(env,'SELECT * FROM messages ORDER BY created_at DESC').all()).results,jobs:(await q(env,'SELECT id,kind,status,created_at,updated_at,progress,log,output,duration,published,attempts FROM jobs ORDER BY created_at DESC LIMIT 100').all()).results,dispatchEnabled:!!env.GITHUB_DISPATCH_TOKEN,processingEnabled:env.PROCESSING_ENABLED==='true',timelineFingerprint:await fingerprint(snap),approval:await validApproval(snap,c.renderApproval)?c.renderApproval:null});}
+  if(p==='/api/admin/state'){const snap=await timeline(env,c),current=new Set((await currentTakes(env)).map(v=>v.id));const premiereFilm=await q(env,"SELECT id,duration,created_at FROM jobs WHERE kind='compilation' AND status='complete' AND output IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1").first(),published=await q(env,"SELECT id FROM jobs WHERE kind='compilation' AND published=1 AND status='complete' LIMIT 1").first();return json({premiereFilm,premierePublished:!!published,config:publicConfig(c),videos:(await q(env,"SELECT * FROM videos WHERE status!='deleted' ORDER BY sort_order,created_at").all()).results.map(v=>({...v,current:current.has(v.id)})),messages:(await q(env,'SELECT * FROM messages ORDER BY created_at DESC').all()).results,jobs:(await q(env,'SELECT id,kind,status,created_at,updated_at,progress,log,output,duration,published,attempts FROM jobs ORDER BY created_at DESC LIMIT 100').all()).results,dispatchEnabled:!!env.GITHUB_DISPATCH_TOKEN,processingEnabled:env.PROCESSING_ENABLED==='true',timelineFingerprint:await fingerprint(snap),approval:await validApproval(snap,c.renderApproval)?c.renderApproval:null});}
+  if(p==='/api/admin/premiere'&&req.method==='POST'){
+   const b=await body(req);if(typeof b.published!=='boolean')fail('Choose whether to open the premiere.');
+   const film=await q(env,"SELECT id FROM jobs WHERE kind='compilation' AND status='complete' AND output IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1").first();
+   if(b.published&&!film)fail('Compile and review a film before opening the premiere.',409);
+   const changes=[q(env,"UPDATE jobs SET published=0 WHERE kind='compilation'")];
+   if(b.published){changes.push(q(env,'UPDATE jobs SET published=1 WHERE id=?',film.id));changes.push(q(env,'INSERT INTO settings(id,data) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',JSON.stringify({...c,premiereAt:''})));}
+   await env.DB.batch(changes);return json({ok:true,published:b.published,film:film?.id||null});
+  }
   if(p==='/api/admin/settings'&&req.method==='PUT'){
    const b=await body(req),next={...c};for(const key of Object.keys(DEFAULTS))if(key in b&&key!=='musicPath')next[key]=b[key];
    for(const k of ['title','subtitle','opening','closing','intro'])next[k]=clean(next[k],k==='intro'?4000:500);
