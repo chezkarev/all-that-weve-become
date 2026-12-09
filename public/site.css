@@ -62,3 +62,6 @@
 @media(max-width:500px){.camcorder:not(.is-expanded) .record-control{width:58px;height:58px;bottom:11%}.camcorder:not(.is-expanded) .record-control>span{width:26px;height:26px}.camcorder:not(.is-expanded) .camera-expand{top:24%;font-size:.75rem;padding:7px 10px}.camcorder:not(.is-expanded) .hud-identity{gap:2px}.camcorder:not(.is-expanded) .hud-bottom{font-size:9px;bottom:4%}}
 
 .camera-shell:fullscreen,.camera-shell:-webkit-full-screen{background:#080b07}
+
+/* Match the recorded 16:9 center crop, including portrait camera buffers. */
+.camera-live .live-preview{object-fit:cover;object-position:center}
