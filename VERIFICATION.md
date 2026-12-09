@@ -1,6 +1,6 @@
 # Verification and remaining setup
 
-Updated on 9 December 2026. The fullscreen/landscape and selected-editing release is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site. The protected editor is https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites saved version 8 deployed from source `76645cef18f7d0617078c8bf8fd80e1d9ab98204`, environment revision 3. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48329362858) passes 33 Node checks, build and three FFmpeg tests.
+Updated on 9 December 2026. The simplified automatic-landscape camera is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site. The protected editor is https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites saved version 9 deployed from source `ed8b61b4024e6f5d4efa9b94b8b955f02b7de435`, environment revision 3. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48333081196) passes 35 Node checks, build and three FFmpeg tests.
 
 ## Simplified automatic landscape camera update
 
@@ -8,7 +8,7 @@ Full screen now requests native landscape orientation and uses a rotated landsca
 
 The name and prompt replace HD, frame-rate and format text at the top. The center message, crosshair and duplicate lower caption are removed. The gold Full screen action is highlighted, and Choose video occupies its own bottom bar. Preview hides that bar; Reshoot restores it. The timer, clock, event title and vintage finish remain in both the live view and encoded video.
 
-35 Node checks and the build pass. Browser QA confirms the simplified copy, highlighted button, native fullscreen wrapper, portrait-to-landscape layout, refitting after rotation, hidden site chrome, bottom picker, preview and reshoot. The synthetic recorder suite passes portrait rejection, wide-source recording, elapsed time, audio and track cleanup. Its new 1280×720 H.264/AAC recording fully decodes after FFmpeg normalization; an extracted frame was inspected for the simplified baked-in labels. In-app native fullscreen screenshots have scaling artifacts under viewport emulation, so physical-phone sizing is not claimed as tested.
+35 Node checks and the build pass. Browser QA confirms the simplified copy, highlighted button, native fullscreen wrapper, portrait-to-landscape layout, refitting after rotation, hidden site chrome, bottom picker, preview and reshoot. The synthetic recorder suite passes portrait rejection, wide-source recording, elapsed time, audio and track cleanup. Its new 1280×720 H.264/AAC recording fully decodes after FFmpeg normalization; an extracted frame was inspected for the simplified baked-in labels. Live browser verification also confirms the new labels, removed technical text, highlighted button, bottom picker and landscape fullscreen with hidden site chrome. Public and protected HTTP smoke checks pass. No personal videos or premiere state were changed. In-app native fullscreen screenshots have scaling artifacts under viewport emulation, so physical-phone sizing is not claimed as tested.
 
 ## Full-screen landscape and selected editing update
 
