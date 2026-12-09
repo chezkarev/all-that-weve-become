@@ -1,6 +1,6 @@
 # Verification and remaining setup
 
-Updated on 9 December 2026. The current-only review release is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site, with protected organizer review at https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review. Sites saved version 7 deployed successfully from source `b4924d58969c2d74fdc6c2a0467661c3c1702bf1`, environment revision 3. The audience remains public. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48243190119) passes all 30 Node checks, build and three FFmpeg tests.
+Updated on 9 December 2026. The fullscreen/landscape and selected-editing release is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site. The protected editor is https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites saved version 8 deployed from source `76645cef18f7d0617078c8bf8fd80e1d9ab98204`, environment revision 3. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48329362858) passes 33 Node checks, build and three FFmpeg tests.
 
 ## Full-screen landscape and selected editing update
 
@@ -10,7 +10,7 @@ The earlier portrait-to-landscape crop is removed. Preview and encoding preserve
 
 33 Node checks pass, including full-source fitting, portrait-feed rejection in a wide viewport, password-protected selected deletion, stale selection rejection and preservation of unchecked prompts. Browser QA passed the visible Full screen button, exit, viewport-sized fallback at 844×390, hidden site chrome, contained source preview and Record remaining inside the frame. The synthetic camera test verifies a portrait input is rejected in landscape, then records a real wide input with audio, watermark/timer, rotation stop and clean track release. The resulting 1280×720 H.264/AAC file passed FFmpeg normalization and full decoding.
 
-Memories has an Edit memories link. Browser QA confirmed current-video checkboxes, two-item selection count, deletion confirmation and organizer password/code gating after logout. Destructive deletion semantics were checked with temporary database/media fixtures. Physical phone camera negotiation and native phone fullscreen are not claimed as tested.
+Memories has an Edit memories link. Browser QA confirmed current-video checkboxes, two-item selection count, deletion confirmation and organizer password/code gating after logout. Destructive deletion semantics were checked with temporary database/media fixtures. The published Full screen control was also checked: it hides the site header, keeps Record accessible, and uses contained framing. The live Edit memories link opens the organizer-code form. Public/organizer/premiere HTTP checks passed. No personal footage or premiere was changed during verification. Physical phone camera negotiation and native phone fullscreen are not claimed as tested.
 
 ## Current-only private review update
 
