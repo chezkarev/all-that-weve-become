@@ -1,6 +1,6 @@
 # Verification and remaining setup
 
-Updated on 9 December 2026. The camcorder release is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site, with protected organizer review at https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review. Sites saved version 6 deployed successfully from source `272347378bd6410c07d31afc6c5e893c0cbdd6f4`, environment revision 3. The audience remains public. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48239647306) passes all 27 Node checks, build and three FFmpeg tests.
+Updated on 9 December 2026. The current-only review release is published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site, with protected organizer review at https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review. Sites saved version 7 deployed successfully from source `b4924d58969c2d74fdc6c2a0467661c3c1702bf1`, environment revision 3. The audience remains public. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48243190119) passes all 30 Node checks, build and three FFmpeg tests.
 
 ## Current-only private review update
 
@@ -9,6 +9,8 @@ Private review now lists only current takes. Older take media and metadata expor
 The form calls its existing separate credential “Organizer access code.” It remains distinct from the premiere code. The private ignored organizer-access.txt file supplies the code and review link; no credential was changed or added to the public source.
 
 30 Node checks pass. New checks cover current-only private/media/export access, deletion before processing, no older-take revival, cancelled queued/running jobs, blocked late completion and harmless cancelled-job failure reports. Browser QA confirmed one current card, immediate original playback, Delete visibility and its confirmation dialog. Deleting a disposable local original through the authenticated backend left the review empty, without resurfacing its older take.
+
+Live checks confirmed organizer-code login, public playback restrictions, and a current-only private list. Two disposable originals were uploaded into a free prompt slot. The earlier take was excluded from private playback/listing; the latest remained viewable through the original. Deleting that latest take before processing cleared the prompt, cancelled both preparation jobs and did not revive the older take. Both synthetic originals and jobs were removed. The live /review#/ URL displays the organizer-code form correctly. No personal clip or premiere was changed.
 
 ## Camcorder and reshoot update
 
