@@ -4,6 +4,10 @@ Latest publication: Sites version 17, source 5864fee5bdf89122627cb1a680ff534142a
 
 Previous publication: Sites version 15 was published from source fa4f9a5b24f605eccbfac1871ab465a2dd4d3cf3, environment revision 3, deployment appgdep_6b1d5de887ac8191a8a8c6f7a050fd0f (succeeded). Calibrated link: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=picture11&pictureRotation=90 . [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48987187257) passes 58 Node checks, build and three FFmpeg tests. Live HTTP checks return 200 for the new build, recorder, picture module, capture and session; the public browser funnel shows the picture11 build and Rotate picture button. Audience remains public. Earlier sections are historical and are superseded where they describe different rotation behavior.
 
+## Stronger vintage option
+
+Added Old Film alongside the existing filters: stronger sepia (0.78), reduced saturation (0.5), faded contrast (0.8) and gentle brightness (1.08). It uses the same preview/recording filter path, readable unfiltered labels and remembered selection as the other looks. Front/back orientation and mirroring are unchanged. The existing filter parity checks now cover six presets.
+
 ## Rear-camera correction and selectable filters
 
 Requested on 12 December 2026. Rear-camera pixels now use 270 degrees instead of 90 degrees, an additional half-turn correcting the reported upside-down image. The front camera stays at 90 degrees and remains horizontally mirrored. Both retain fixed per-lens corrections without a rotation picker. Preview and encoding share the same geometry.
