@@ -1,6 +1,8 @@
 # Verification and remaining setup
 
-Updated on 12 December 2026. Sites version 15 is published from source fa4f9a5b24f605eccbfac1871ab465a2dd4d3cf3, environment revision 3, deployment appgdep_6b1d5de887ac8191a8a8c6f7a050fd0f (succeeded). Calibrated link: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=picture11&pictureRotation=90 . [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48987187257) passes 58 Node checks, build and three FFmpeg tests. Live HTTP checks return 200 for the new build, recorder, picture module, capture and session; the public browser funnel shows the picture11 build and Rotate picture button. Audience remains public. Earlier sections are historical and are superseded where they describe different rotation behavior.
+Latest publication: Sites version 16, source f62bf49df170a1426e4e8437433bf4b927a8e5d2, deployment appgdep_6b1d61a92b1c8191b57753d3b073394f succeeded with environment revision 3. URL: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=single12 . Fixed-angle and front-mirror browser, encoding and build checks pass.
+
+Previous publication: Sites version 15 was published from source fa4f9a5b24f605eccbfac1871ab465a2dd4d3cf3, environment revision 3, deployment appgdep_6b1d5de887ac8191a8a8c6f7a050fd0f (succeeded). Calibrated link: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=picture11&pictureRotation=90 . [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48987187257) passes 58 Node checks, build and three FFmpeg tests. Live HTTP checks return 200 for the new build, recorder, picture module, capture and session; the public browser funnel shows the picture11 build and Rotate picture button. Audience remains public. Earlier sections are historical and are superseded where they describe different rotation behavior.
 
 ## One fixed angle and mirrored front camera
 
