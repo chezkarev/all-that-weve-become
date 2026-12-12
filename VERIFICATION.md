@@ -4,6 +4,14 @@ Latest publication: Sites version 16, source f62bf49df170a1426e4e8437433bf4b927a
 
 Previous publication: Sites version 15 was published from source fa4f9a5b24f605eccbfac1871ab465a2dd4d3cf3, environment revision 3, deployment appgdep_6b1d5de887ac8191a8a8c6f7a050fd0f (succeeded). Calibrated link: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=picture11&pictureRotation=90 . [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48987187257) passes 58 Node checks, build and three FFmpeg tests. Live HTTP checks return 200 for the new build, recorder, picture module, capture and session; the public browser funnel shows the picture11 build and Rotate picture button. Audience remains public. Earlier sections are historical and are superseded where they describe different rotation behavior.
 
+## Rear-camera correction and selectable filters
+
+Requested on 12 December 2026. Rear-camera pixels now use 270 degrees instead of 90 degrees, an additional half-turn correcting the reported upside-down image. The front camera stays at 90 degrees and remains horizontally mirrored. Both retain fixed per-lens corrections without a rotation picker. Preview and encoding share the same geometry.
+
+An in-frame selector offers Natural, Vintage, Golden, Soft and B&W. The preference persists locally, survives lens switches and reshoots, and is applied to both native preview and canvas camera pixels. Labels are drawn after restoring the camera transform/filter. The selector is disabled and hidden while recording. Existing uploaded files are unchanged.
+
+60 Node checks and the build pass. Synthetic browser QA verifies the rear half-turn, all five preview filters, five distinct recorded pixel colors, actual monochrome pixels, front mirroring, timer, track cleanup and 1280×720 recording. Production capture controls were exercised with Golden and B&W, lens switching, record/preview/reshoot and filter retention. Bounding boxes at 844×390 fullscreen and 390×844 confirm separation from Full screen and Record. Independent FFmpeg inspection and full decoding of the rear Natural recording confirm H.264/AAC, 1280×720, zero rotation metadata and the corrected marker order (blue above red). An extracted frame was visually inspected for upright labels. Physical Android hardware remains untested. Earlier rotation/filter descriptions below are historical.
+
 ## One fixed angle and mirrored front camera
 
 Requested on 12 December 2026. Both lenses now default to the same fixed 90-degree clockwise camera-pixel correction. The rotation button, per-lens angle preferences and calibration-query handling are removed from capture. Front-camera preview uses horizontal mirroring after rotation; recording uses the matching display-plane reflection before restoring the canvas and painting readable labels. Back-camera pixels remain unmirrored. Fullscreen orientation behavior is unchanged.
