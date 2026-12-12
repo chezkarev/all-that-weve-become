@@ -1,4 +1,4 @@
-import {normalizePictureRotation,pictureGeometry} from './camera-picture.js?v=picture11';
+import {normalizePictureRotation,pictureGeometry,FIXED_PICTURE_ROTATION} from './camera-picture.js?v=single12';
 export const formatTime=seconds=>`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;
 export const isLandscapeSource=(width,height)=>Number.isFinite(width)&&Number.isFinite(height)&&width>height&&height>0;
 export const isVideoSource=(width,height)=>Number.isFinite(width)&&Number.isFinite(height)&&width>0&&height>0;
@@ -9,7 +9,7 @@ export const VINTAGE_FILTER='sepia(0.24) saturate(0.72) contrast(0.94) brightnes
 export function frameLabels({name,prompt,elapsed=0,date=new Date()}){return{name,prompt,timer:formatTime(elapsed),clock:new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Manila'}).format(date),title:'LEFTOVERS FRIENDSGIVING 2026'};}
 
 export class MemoryRecorder{
- constructor({video,canvas,name='',prompt='',maxSeconds=120,maxBytes=100*1024**2,onUpdate=()=>{},onAutoStop=()=>{},facingMode='environment',rotation=0,getMedia=constraints=>navigator.mediaDevices.getUserMedia(constraints),wait=ms=>new Promise(r=>setTimeout(r,ms)),landscape=()=>matchMedia('(orientation: landscape)').matches}){
+ constructor({video,canvas,name='',prompt='',maxSeconds=120,maxBytes=100*1024**2,onUpdate=()=>{},onAutoStop=()=>{},facingMode='environment',rotation=FIXED_PICTURE_ROTATION,getMedia=constraints=>navigator.mediaDevices.getUserMedia(constraints),wait=ms=>new Promise(r=>setTimeout(r,ms)),landscape=()=>matchMedia('(orientation: landscape)').matches}){
   Object.assign(this,{video,canvas,name,prompt,maxSeconds,maxBytes,onUpdate,onAutoStop,facingMode,getMedia,wait,landscape});this.rotation=normalizePictureRotation(rotation);this.state='idle';this.elapsed=0;this.frames=0;
   this.orientation=()=>{this.syncPreviewRotation();if(this.state==='ready'&&this.hasVideo()&&this.lastSize!==this.video.videoWidth+'x'+this.video.videoHeight)this.drawFrame();this.onUpdate(this);if(this.state==='recording'&&!this.canRecord())this.onAutoStop('Saved before the camera turned portrait.');};
   this.screenChanged=()=>{this.orientation();clearTimeout(this.reorientTimer);if(this.state==='ready'&&this.landscape())this.reorientTimer=setTimeout(()=>this.refreshSource().catch(()=>{}),180);};
@@ -47,12 +47,11 @@ export class MemoryRecorder{
   if(this.released||!['ready','error'].includes(this.state))return;this.state='opening';this.frames=0;this.onUpdate(this);this.stopSource();
   try{await this.attachSource();await this.ensureWideSource();if(this.released)return;this.state='ready';this.paintHUD();this.drawFrame();this.onUpdate(this);}catch(e){if(this.released)return;this.errorMessage=e.message;this.state='error';this.stopSource();this.onUpdate(this);throw e;}
  }
- async switchCamera(facingMode,{rotation=this.rotation}={}){if(!['user','environment'].includes(facingMode))throw Error('Choose Front or Back.');if(!['ready','error'].includes(this.state))throw Error('Finish this take before switching cameras.');if(this.facingMode===facingMode&&this.state==='ready'){this.setRotation(rotation);return;}this.rotation=normalizePictureRotation(rotation);this.facingMode=facingMode;return this.refreshSource();}
+ async switchCamera(facingMode){if(!['user','environment'].includes(facingMode))throw Error('Choose Front or Back.');if(!['ready','error'].includes(this.state))throw Error('Finish this take before switching cameras.');if(this.facingMode===facingMode&&this.state==='ready'){this.syncPreviewRotation();return;}this.facingMode=facingMode;return this.refreshSource();}
  syncPreviewRotation(){
   const parent=this.video.parentElement;if(!parent||!this.video.style)return;const quarterTurn=this.rotation%180!==0;
-  this.video.style.inset='auto';this.video.style.left='50%';this.video.style.top='50%';this.video.style.width=quarterTurn?parent.clientHeight+'px':'100%';this.video.style.height=quarterTurn?parent.clientWidth+'px':'100%';this.video.style.transform='translate(-50%,-50%) rotate('+this.rotation+'deg)';this.video.dataset.pictureRotation=String(this.rotation);
+  this.video.style.inset='auto';this.video.style.left='50%';this.video.style.top='50%';this.video.style.width=quarterTurn?parent.clientHeight+'px':'100%';this.video.style.height=quarterTurn?parent.clientWidth+'px':'100%';this.video.style.transform='translate(-50%,-50%) '+(this.facingMode==='user'?'scaleX(-1) ':'')+'rotate('+this.rotation+'deg)';this.video.dataset.pictureRotation=String(this.rotation);this.video.dataset.mirrored=String(this.facingMode==='user');
  }
- setRotation(value){if(['recording','stopping','opening'].includes(this.state))throw Error('Stop recording before rotating the picture.');this.rotation=normalizePictureRotation(value);this.syncPreviewRotation();if(this.context&&this.hudContext){this.paintHUD();this.drawFrame();}this.onUpdate(this);}
  frameReady(){return this.hasVideo()&&(this.sourceLandscape()||this.rotation%180!==0);}
  paintHUD(){
   const c=this.hudContext;if(!c)return;c.clearRect(0,0,1280,720);
@@ -70,7 +69,7 @@ export class MemoryRecorder{
   if(!this.source||!this.frameReady()||!this.context)return;
   const width=this.video.videoWidth,height=this.video.videoHeight,geometry=pictureGeometry(width,height,this.rotation),c=this.context;
   c.filter='none';c.fillStyle='#10120e';c.fillRect(0,0,1280,720);
-  c.save();c.translate(640,360);c.rotate(geometry.radians);c.filter=VINTAGE_FILTER;c.drawImage(this.video,-width*geometry.scale/2,-height*geometry.scale/2,width*geometry.scale,height*geometry.scale);c.restore();
+  c.save();c.translate(640,360);if(this.facingMode==='user')c.scale(-1,1);c.rotate(geometry.radians);c.filter=VINTAGE_FILTER;c.drawImage(this.video,-width*geometry.scale/2,-height*geometry.scale/2,width*geometry.scale,height*geometry.scale);c.restore();
   c.filter='none';c.fillStyle='rgba(154,111,61,.055)';c.fillRect(0,0,1280,720);c.drawImage(this.hud,0,0);this.frames++;this.lastSize=width+'x'+height;
  }
 

@@ -2,6 +2,12 @@
 
 Updated on 12 December 2026. Sites version 15 is published from source fa4f9a5b24f605eccbfac1871ab465a2dd4d3cf3, environment revision 3, deployment appgdep_6b1d5de887ac8191a8a8c6f7a050fd0f (succeeded). Calibrated link: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=picture11&pictureRotation=90 . [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48987187257) passes 58 Node checks, build and three FFmpeg tests. Live HTTP checks return 200 for the new build, recorder, picture module, capture and session; the public browser funnel shows the picture11 build and Rotate picture button. Audience remains public. Earlier sections are historical and are superseded where they describe different rotation behavior.
 
+## One fixed angle and mirrored front camera
+
+Requested on 12 December 2026. Both lenses now default to the same fixed 90-degree clockwise camera-pixel correction. The rotation button, per-lens angle preferences and calibration-query handling are removed from capture. Front-camera preview uses horizontal mirroring after rotation; recording uses the matching display-plane reflection before restoring the canvas and painting readable labels. Back-camera pixels remain unmirrored. Fullscreen orientation behavior is unchanged.
+
+56 Node checks and the build pass. Synthetic browser checks verify the same angle for both lenses, front-only preview reflection, reflected encoded pixels, unmirrored back framing, upright HUD ordering, actual landscape recording and stream release. The production capture fixture confirms the rotation button is absent. Independent FFmpeg decoding and pixel samples verify an H.264/AAC 1280×720 front-camera recording with clockwise correction and horizontal mirroring. Native Android hardware remains untested. The earlier per-lens rotation behavior below is historical and superseded.
+
 ## Clockwise camera-picture correction
 
 The user confirmed that only the camera image is sideways, with heads pointing left. A 90-degree clockwise correction now applies to the native video preview and the encoded camera pixels. The canvas restores its transform before drawing the labels, so the name, prompt, timer, clock and event title remain upright. The page and fullscreen UI are not rotated. Rotate picture permits correction in either direction and remembers it separately for each lens on this browser. The pictureRotation=90 link explicitly calibrates the selected lens; other lenses and devices retain their own defaults.

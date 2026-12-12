@@ -1,6 +1,6 @@
-import {mountCapture,unmountCapture} from '/capture.js?v=picture11';
-import {MemoryRecorder} from '/recorder.js?v=picture11';
-import {CameraPermission,mountCameraPermission} from '/camera-access.js?v=picture11';
+import {mountCapture,unmountCapture} from '/capture.js?v=single12';
+import {MemoryRecorder} from '/recorder.js?v=single12';
+import {CameraPermission,mountCameraPermission} from '/camera-access.js?v=single12';
 const root=document.querySelector('#qa-root'),streams=[],contexts=[],requests=[];
 function metrics(){document.querySelector('#qa-metrics').textContent=JSON.stringify({requests,streams:streams.length,active:streams.filter(s=>s.getTracks().some(t=>t.readyState==='live')).length,ended:streams.filter(s=>s.getTracks().every(t=>t.readyState==='ended')).length});}
 async function fakeCamera(c){

@@ -1,6 +1,6 @@
-import {mountCameraPermission,requestCameraFromGesture} from './camera-access.js?v=picture11';
-import {formatTime} from './recorder.js?v=picture11';
-import {mountCapture,unmountCapture,captureBusy} from './capture.js?v=picture11';
+import {mountCameraPermission,requestCameraFromGesture} from './camera-access.js?v=single12';
+import {formatTime} from './recorder.js?v=single12';
+import {mountCapture,unmountCapture,captureBusy} from './capture.js?v=single12';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S={session:null,gallery:null,admin:null,name:localStorage.getItem('memory-person')||'',tab:'clips',selected:new Set()};
