@@ -1,0 +1,4 @@
+export function normalizePictureRotation(value){const n=Number(value);if(!Number.isFinite(n)||n%90!==0)throw new RangeError('Picture rotation must be a quarter turn.');return((n%360)+360)%360;}
+export function pictureGeometry(width,height,rotation=0){const angle=normalizePictureRotation(rotation),quarterTurn=angle%180!==0,orientedWidth=quarterTurn?height:width,orientedHeight=quarterTurn?width:height;return{angle,radians:angle*Math.PI/180,quarterTurn,orientedWidth,orientedHeight,scale:Math.max(1280/orientedWidth,720/orientedHeight)};}
+export function loadPictureRotation(facingMode,storage=localStorage){try{const value=storage.getItem('camera-picture-rotation:'+facingMode);return value===null?0:normalizePictureRotation(value);}catch{return 0;}}
+export function savePictureRotation(facingMode,value,storage=localStorage){const angle=normalizePictureRotation(value);try{storage.setItem('camera-picture-rotation:'+facingMode,String(angle));}catch{}return angle;}

@@ -1,6 +1,14 @@
 # Verification and remaining setup
 
-Updated on 10 December 2026. Front/back camera selection, Memories permission and native landscape capture are published at https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=camera9. The protected editor remains https://all-that-weve-become.unhurriedmesa16.chatgpt.site/review?mode=edit. Sites version 13 deployed from source `2d7059ba37a182468a4bced4618a01216ca7c9a0`, environment revision 3. [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48350880923) passes 49 Node tests, build and three FFmpeg tests.
+Updated on 12 December 2026. The current camera-picture correction is prepared for publication; the deployment receipt is recorded below after publishing. Earlier sections are historical and are superseded where they describe different rotation behavior.
+
+## Clockwise camera-picture correction
+
+The user confirmed that only the camera image is sideways, with heads pointing left. A 90-degree clockwise correction now applies to the native video preview and the encoded camera pixels. The canvas restores its transform before drawing the labels, so the name, prompt, timer, clock and event title remain upright. The page and fullscreen UI are not rotated. Rotate picture permits correction in either direction and remembers it separately for each lens on this browser. The pictureRotation=90 link explicitly calibrates the selected lens; other lenses and devices retain their own defaults.
+
+58 Node checks pass, including quarter-turn geometry, per-lens preferences, preview sizing, recording-state guards and canvas transform ordering. Visible synthetic-camera browser QA passes clockwise and counterclockwise pixel checks, real recording, 1280×720 preview, timer, portrait guard, permission denial and stream cleanup. Production capture controls were exercised with synthetic sources: seed 90 degrees, switch front to zero and back to the remembered 90 degrees, cycle Rotate picture, record and preview; all three camera streams ended after capture. Fullscreen controls remain upright and separated.
+
+Independent FFmpeg inspection confirms a 1.39-second H.264/AAC 1280×720 file with zero rotation metadata. Full decoding passes. Pixel samples confirm the originally left/right red/blue markers became top/bottom in the encoded file (top RGB 192,99,91; bottom 108,136,192). An extracted frame was visually inspected and has upright labels. Hidden browser rendering initially produced an audio-only test file; rerunning the synthetic suite visibly produced the verified video. Physical Android hardware and its native fullscreen/permission dialogs are not claimed as tested. No real event videos or premiere settings changed.
 
 ## Permission gesture, switch icon and whole-screen fullscreen
 
