@@ -56,6 +56,37 @@ class RendererTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 r.info(p)
 
+    def test_preview_renders_documentary_chapters_and_a_playable_mp4(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td)
+            previous=Path.cwd()
+            os.chdir(folder)
+            try:
+                r.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','testsrc2=size=640x360:rate=24','-f','lavfi','-i','sine=frequency=440:sample_rate=48000','-t','1.2','-c:v','libx264','-c:a','aac','sample.mp4'])
+                config=dict(resolution=720,title='All That We Have Become',opening='A little of today, kept forever.',closing='May we always find our way back.',showCaptions=True,warmGrade=True,grain=True,originalVolume=1,credits=True,musicPath=None)
+                clip=dict(original='source',contributor='Chezka',caption='Our little moment',category='Around the Table',crop=0,trim_start=0,trim_end=1.2)
+                class PreviewClient:
+                    job={'snapshot':{'config':config,'clips':[clip,{**clip,'category':'The Little Things'}],'notes':[],'preview':True}}
+                    def update(self,*args): pass
+                    def download(self,key,target): shutil.copyfile(folder/'sample.mp4',target)
+                    def upload(self,source,kind):
+                        self.output=folder/'result.mp4'
+                        shutil.copyfile(source,self.output)
+                    def endpoint(self,action): return action
+                    def request(self,path,data,method): self.duration=data['duration']
+                client=PreviewClient()
+                r.render_film(client,folder)
+                self.assertTrue((folder/'chapter-0.mp4').exists())
+                self.assertTrue((folder/'chapter-1.mp4').exists())
+                self.assertTrue((folder/'credits-0.mp4').exists())
+                metadata=r.info(client.output)
+                self.assertEqual((metadata['width'],metadata['height']),(1280,720))
+                self.assertTrue(metadata['audio'])
+                self.assertGreater(client.duration,15)
+                r.run(['ffmpeg','-v','error','-i',client.output,'-f','null','-'])
+            finally:
+                os.chdir(previous)
+
     def test_live_webm_without_container_duration(self):
         with tempfile.TemporaryDirectory() as td:
             previous=Path.cwd()

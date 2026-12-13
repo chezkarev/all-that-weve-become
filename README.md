@@ -39,6 +39,12 @@ Open `http://127.0.0.1:4173`. No dependency install is required. Development wit
 
 `node scripts/provision-local.mjs` creates cryptographically random production credentials in ignored files. It also creates `organizer-access.txt`. Keep those files private and transfer credentials to a password manager. `LOCAL_TESTING=1` forces the known development credentials; use a separate `LOCAL_DATA_ROOT` if sharing a development machine.
 
+## Trial documentary previews
+
+During the current trial, the owner can enable previewMode in organizer Settings. Premiere then opens without a code and shows a Compile videos button, progress, the latest sample player and Download preview. The trial action is public while enabled, as requested; it compiles current prepared/included takes into a separate 720p draft with opening/title cards, category chapters, crossfades, original audio and credits. It does not moderate originals, include private notes or publish the final film. Repeated clicks reuse the same snapshot/job; new cuts retain the previous playable preview until completion. Closing trial mode disables both public preview compilation and direct draft-media playback.
+
+The existing worker runs preview jobs as real FFmpeg renders. When an immediate GitHub dispatch credential is absent, queued work is picked up by the existing hourly worker. The first requested sample can also be rendered by the local authenticated worker. Final compilation/publication and individual source management retain their organizer checks.
+
 ## Configuration and authentication
 
 `.env.example` documents names only. Set production values through Sites encrypted environment settings:

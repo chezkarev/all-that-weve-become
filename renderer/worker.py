@@ -265,12 +265,19 @@ def render_film(client, folder):
     snapshot = client.job['snapshot']
     c, clips, notes = snapshot['config'], snapshot['clips'], snapshot['notes']
     resolution = int(c['resolution'])
+    trial = bool(snapshot.get('preview'))
     segments = []
+    previous_category = None
     event_date = dt.datetime.fromisoformat(c['eventStart'].replace('Z', '+00:00')).astimezone(dt.timezone(dt.timedelta(hours=8))).strftime('%B %d, %Y') if c.get('eventStart') else 'Our Friendsgiving'
-    title_card(folder/'opening.mp4', c['opening'], 5, resolution)
-    title_card(folder/'title.mp4', c['title'].upper()+'\n\nA collection of little moments, shared lives, and growing together.\n\n'+event_date, 6, resolution)
+    title_card(folder/'opening.mp4', c['opening'], 3 if trial else 5, resolution)
+    title_card(folder/'title.mp4', c['title'].upper()+'\n\nA collection of little moments, shared lives, and growing together.\n\n'+event_date, 4 if trial else 6, resolution)
     segments += [folder/'opening.mp4', folder/'title.mp4']
     for i, clip in enumerate(clips):
+        if trial and clip.get('category') != previous_category:
+            chapter = folder/f'chapter-{i}.mp4'
+            title_card(chapter, clip.get('category') or 'Our little moments', 2, resolution)
+            segments.append(chapter)
+            previous_category = clip.get('category')
         client.update(5+60*i/max(1,len(clips)), f'Preparing memory {i+1} of {len(clips)} for the film.')
         src, out = folder/f'original-{i}', folder/f'clip-{i}.mp4'
         client.download(clip['original'], src)
@@ -286,14 +293,14 @@ def render_film(client, folder):
             out=folder/f'note-{i}-{part}.mp4'
             title_card(out, '\n'.join(wrapped[part:part+7])+'\n\n— '+note['contributor'], 8, resolution)
             segments.append(out)
-    title_card(folder/'closing.mp4', c['closing'], 7, resolution)
-    title_card(folder/'beyond.mp4', "To all that we were.\n\nTo all that we are.\n\nTo all that we're yet to become.", 7, resolution)
+    title_card(folder/'closing.mp4', c['closing'], 4 if trial else 7, resolution)
+    title_card(folder/'beyond.mp4', "To all that we were.\n\nTo all that we are.\n\nTo all that we're yet to become.", 4 if trial else 7, resolution)
     segments += [folder/'closing.mp4',folder/'beyond.mp4']
     if c.get('credits'):
         people=sorted({v['contributor'] for v in clips},key=str.casefold)
         for start in range(0,len(people),8):
             out=folder/f'credits-{start}.mp4'
-            title_card(out, 'With love, and a little of each of us\n\n'+' · '.join(people[start:start+8]), 6, resolution)
+            title_card(out, 'With love, and a little of each of us\n\n'+' · '.join(people[start:start+8]), 4 if trial else 6, resolution)
             segments.append(out)
     client.update(70, 'Joining our memories with gentle picture and audio crossfades.')
     join(segments, folder/'joined.mp4', folder)

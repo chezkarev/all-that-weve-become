@@ -4,6 +4,12 @@ Latest publication: Sites version 18, source d3b2817bcf69a4a3d89e178ccef0c97b44d
 
 Previous publication: Sites version 15 was published from source fa4f9a5b24f605eccbfac1871ab465a2dd4d3cf3, environment revision 3, deployment appgdep_6b1d5de887ac8191a8a8c6f7a050fd0f (succeeded). Calibrated link: https://all-that-weve-become.unhurriedmesa16.chatgpt.site/?camera=picture11&pictureRotation=90 . [Hosted CI](https://github.com/chezkarev/all-that-weve-become/actions/runs/48987187257) passes 58 Node checks, build and three FFmpeg tests. Live HTTP checks return 200 for the new build, recorder, picture module, capture and session; the public browser funnel shows the picture11 build and Rotate picture button. Audience remains public. Earlier sections are historical and are superseded where they describe different rotation behavior.
 
+## Unlocked documentary trial
+
+Requested on 13 December 2026. Premiere has an explicitly enabled trial mode with no code, a public Compile videos action, render progress and the latest playable/downloadable preview. Drafts use isolated preview jobs and current prepared/included clips; private notes and final-film approval/publication remain separate. Snapshots are checked for staleness, repeated requests reuse work, only one preview queues at a time, and original deletion is blocked during an active render. Public draft media closes when the trial switch is disabled.
+
+65 Node checks and build pass. Four real FFmpeg tests pass, including a documentary preview with category chapters, opening/closing/credits, original audio, real H.264/AAC output and full decoding. An isolated HTTP end-to-end test queued two synthetic sources, ran the authenticated Python worker, completed a 24.6-second 1280×720 film, and passed anonymous metadata/video byte-range playback. Browser QA could not run because no browser surface was enabled in this session; no alternate browser automation was installed. The production sample is rendered separately from this disposable local fixture.
+
 ## Stronger vintage option
 
 Added Old Film alongside the existing filters: stronger sepia (0.78), reduced saturation (0.5), faded contrast (0.8) and gentle brightness (1.08). It uses the same preview/recording filter path, readable unfiltered labels and remembered selection as the other looks. Front/back orientation and mirroring are unchanged. The existing filter parity checks now cover six presets.

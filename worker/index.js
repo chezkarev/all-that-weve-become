@@ -1,7 +1,7 @@
 /* ASSET_MAP */
 const CATEGORIES=['The Little Things','Behind the Scenes','Unfiltered Moments','Around the Table','Laughter & Chaos','Then and Now','Conversations','A Message to Our Future Selves','The Moments In Between','Everything Else'];
 export const PEOPLE=['Chezka','Pau','Miguel','Champaine','Janna','Andrew'];
-export const DEFAULTS={title:"All That We've Become",subtitle:'A little of who we were, a little of who we are, and everything in between.',timezone:'Asia/Manila',eventStart:'',eventEnd:'',cutoff:'',compileAt:'',premiereAt:'',submissionsOpen:true,maxDuration:120,maxFileMB:100,maxStorageGB:8,guestDownloads:false,capsuleVisible:false,resolution:1080,warmGrade:true,grain:false,showCaptions:true,credits:true,musicVolume:0.12,originalVolume:1,musicPath:null,opening:'Somewhere between who we were and who we are now, life happened.',closing:'We may be becoming different versions of ourselves, but may we always find our way back to each other.',intro:"Time has carried us through different seasons, different dreams, and different versions of ourselves. Yet, somewhere between all the changes, we still find our way back to one another.\n\nHere is a little collection of the moments that remind us how far we’ve come, how much has changed, and how beautiful it is to grow alongside one another.\n\nTo all that we were, all that we are, and all that we’ve become."};
+export const DEFAULTS={title:"All That We've Become",subtitle:'A little of who we were, a little of who we are, and everything in between.',timezone:'Asia/Manila',eventStart:'',eventEnd:'',cutoff:'',compileAt:'',premiereAt:'',previewMode:false,submissionsOpen:true,maxDuration:120,maxFileMB:100,maxStorageGB:8,guestDownloads:false,capsuleVisible:false,resolution:1080,warmGrade:true,grain:false,showCaptions:true,credits:true,musicVolume:0.12,originalVolume:1,musicPath:null,opening:'Somewhere between who we were and who we are now, life happened.',closing:'We may be becoming different versions of ourselves, but may we always find our way back to each other.',intro:"Time has carried us through different seasons, different dreams, and different versions of ourselves. Yet, somewhere between all the changes, we still find our way back to one another.\n\nHere is a little collection of the moments that remind us how far we’ve come, how much has changed, and how beautiful it is to grow alongside one another.\n\nTo all that we were, all that we are, and all that we’ve become."};
 const json=(v,status=200,headers={})=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...headers}});
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status});};
 const clean=(v,n=200)=>String(v??'').trim().slice(0,n);
@@ -34,6 +34,32 @@ async function timeline(env,c){
  return {config:publicConfig(c),clips,notes};
 }
 async function fingerprint(snap){const keys=['title','eventStart','opening','closing','resolution','warmGrade','grain','showCaptions','credits','musicPath','musicVolume','originalVolume'];return digest(JSON.stringify({config:Object.fromEntries(keys.map(k=>[k,snap.config[k]])),clips:snap.clips.map(v=>Object.fromEntries(['id','original','processed','contributor','caption','duration','crop','sort_order','trim_start','trim_end'].map(k=>[k,v[k]]))),notes:snap.notes}));}
+// Trial previews use their own immutable jobs. They never approve or publish the final edit.
+async function previewTimeline(env,c){
+ const clips=(await currentTakes(env)).filter(v=>v.processed&&v.duration>0&&v.included&&['pending','approved'].includes(v.status)).sort((a,b)=>a.sort_order-b.sort_order||a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
+ return {config:{...publicConfig(c),resolution:720},clips,notes:[],preview:true};
+}
+const previewJob=j=>j?{id:j.id,status:j.status,progress:j.progress,created_at:j.created_at}:null;
+async function previewState(env,c){
+ const snap=await previewTimeline(env,c),takes=await currentTakes(env);
+ const film=await q(env,"SELECT id,duration,created_at FROM jobs WHERE kind='preview' AND status='complete' AND output IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT 1").first();
+ const job=await q(env,"SELECT id,status,progress,created_at FROM jobs WHERE kind='preview' ORDER BY created_at DESC,id DESC LIMIT 1").first();
+ return {preview:true,film:film?{...film,src:'/api/preview/films/'+encodeURIComponent(film.id)}:null,job:previewJob(job),fingerprint:await fingerprint(snap),stats:{memories:snap.clips.length,preparing:takes.filter(v=>v.status==='processing'||!v.processed).length,duration:snap.clips.reduce((n,v)=>n+v.duration,0)},status:job?.status==='failed'?'The preview needs another try.':snap.clips.length?'Ready to make a little film.':'Your clips are still preparing.'};
+}
+async function enqueuePreview(req,env,c){
+ if(!c.previewMode)fail('Trial previews are closed.',403);
+ const b=await body(req);if(b.confirm!==true)fail('Choose Compile videos to start a preview.',409);
+ const snap=await previewTimeline(env,c);if(!snap.clips.length)fail('Your saved videos are still preparing. Try again shortly.',409);
+ const key=await fingerprint(snap);if(b.fingerprint!==key)fail('The saved videos changed. Refresh the preview and try again.',409);
+ const jobId='preview-'+key,existing=await q(env,'SELECT * FROM jobs WHERE id=?',jobId).first();
+ if(existing&&['queued','running','complete'].includes(existing.status))return {id:jobId,reused:true,dispatched:false};
+ await limited(req,env,'preview-render',3,3600);
+ const active=await q(env,"SELECT id FROM jobs WHERE kind='preview' AND status IN ('queued','running') LIMIT 1").first();if(active)return {id:active.id,reused:true,dispatched:false};
+ if(existing){if(existing.status!=='failed'||existing.attempts>=3)fail('This preview could not finish. Ask Chezka to review the clips.',409);await q(env,"UPDATE jobs SET status='queued',progress=0,updated_at=? WHERE id=? AND status='failed'",now(),jobId).run();}
+ else{const t=now();await q(env,"INSERT OR IGNORE INTO jobs(id,kind,status,created_at,updated_at,snapshot) SELECT ?,'preview','queued',?,?,? WHERE NOT EXISTS(SELECT 1 FROM jobs WHERE kind='preview' AND status IN ('queued','running'))",jobId,t,t,JSON.stringify(snap)).run();}
+ const queued=await q(env,"SELECT id FROM jobs WHERE kind='preview' AND status IN ('queued','running') ORDER BY created_at LIMIT 1").first();
+ return {id:queued?.id||jobId,reused:queued?.id!==jobId,dispatched:await dispatch(env)};
+}
 async function validApproval(snap,approval){return Array.isArray(snap.clips)&&snap.clips.length>0&&approval?.by==='Chezka'&&approval.fingerprint===await fingerprint(snap);}
 async function approveTimeline(env,c,confirmation){
  if(confirmation.confirm!==true||confirmation.approvedBy!=='Chezka')fail('Chezka must review and explicitly approve this compilation.',409);
@@ -74,7 +100,7 @@ async function workerRoute(req,env,u){
   const snap=JSON.parse(j.snapshot),key=u.searchParams.get('key');const allowed=j.kind==='video'?[snap.video.original]:[...snap.clips.flatMap(v=>[v.original,v.processed]),snap.config.musicPath];if(!allowed.includes(key))fail('Source is outside this render snapshot.',403);return media(req,env,key,true);
  }
  const asset=action.match(/^assets\/(processed|thumbnail|film)\/(init|part|complete)$/);
- if(asset){const [,kind,op]=asset; if((j.kind==='video'&&kind==='film')||(j.kind==='compilation'&&kind!=='film'))fail('Invalid job asset.');const key=`${kind}/${jobId}.${kind==='thumbnail'?'jpg':'mp4'}`;
+ if(asset){const [,kind,op]=asset; if((j.kind==='video'&&kind==='film')||(j.kind!=='video'&&kind!=='film'))fail('Invalid job asset.');const key=`${kind}/${jobId}.${kind==='thumbnail'?'jpg':'mp4'}`;
   if(op==='init'&&req.method==='POST'){const m=await env.BUCKET.createMultipartUpload(key,{httpMetadata:{contentType:kind==='thumbnail'?'image/jpeg':'video/mp4'}});return json({uploadId:m.uploadId,key});}
   const uploadId=u.searchParams.get('uploadId');if(!uploadId)fail('Missing upload ID.');const m=env.BUCKET.resumeMultipartUpload(key,uploadId);
   if(op==='part'&&req.method==='PUT'){const n=Number(u.searchParams.get('part'));if(!Number.isInteger(n)||n<1||n>10000)fail('Invalid part.');return json(await m.uploadPart(n,req.body));}
@@ -108,7 +134,7 @@ async function api(req,env,u){
  if(!['GET','HEAD'].includes(req.method)&&req.headers.get('origin')!==u.origin)fail('This request must come from the gathering website.',403);
  const s=await session(req,env),p=u.pathname,c=await config(env);
  const premiereSession=await session(req,env,'premiere'),premiereAllowed=s?.role==='admin'||premiereSession?.role==='premiere';
- if(p==='/api/session')return json({role:s?.role||null,premiereUnlocked:premiereAllowed,config:publicConfig(c),categories:CATEGORIES,people:PEOPLE,submissionsOpen:open(c)});
+ if(p==='/api/session')return json({role:s?.role||null,premiereUnlocked:premiereAllowed||c.previewMode,config:publicConfig(c),categories:CATEGORIES,people:PEOPLE,submissionsOpen:open(c)});
  if(p==='/api/join'&&req.method==='POST'){
   await limited(req,env,'join',120);if(s&&['guest','admin'].includes(s.role))return json({ok:true});
   const token=await makeSession('guest',id(),env.SESSION_SECRET);return json({ok:true},200,{'Set-Cookie':`capsule=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`});
@@ -138,7 +164,16 @@ async function api(req,env,u){
   const film=await q(env,"SELECT id,status,progress,duration,published,created_at FROM jobs WHERE kind='compilation' AND status='complete' AND published=1 ORDER BY created_at DESC LIMIT 1").first();
   return json({videos,stats,film:premiereAllowed&&film&&(!c.premiereAt||Date.now()>=Date.parse(c.premiereAt))?film:null});
  }
+ if(p==='/api/preview/compile'&&req.method==='POST')return json(await enqueuePreview(req,env,c));
+ const previewFilm=p.match(/^\/api\/preview\/films\/([^/]+)$/);
+ if(previewFilm){
+  if(!c.previewMode)fail('Trial previews are closed.',403);
+  const film=await q(env,"SELECT output FROM jobs WHERE id=? AND kind='preview' AND status='complete'",previewFilm[1]).first();
+  if(!film?.output)fail('The preview is not ready.',404);
+  return media(req,env,film.output,u.searchParams.has('download'));
+ }
  if(p==='/api/premiere'){
+  if(c.previewMode)return json(await previewState(env,c));
   if(!premiereAllowed)fail('Enter the premiere code to watch the film.',401);
   const stats=await q(env,"SELECT COUNT(*) AS memories,COALESCE(SUM(duration),0) AS duration FROM videos WHERE status='approved'").first();
   const film=await q(env,"SELECT id,duration,created_at FROM jobs WHERE kind='compilation' AND status='complete' AND published=1 ORDER BY created_at DESC LIMIT 1").first();
@@ -207,7 +242,7 @@ async function api(req,env,u){
    for(const k of ['eventStart','eventEnd','cutoff','compileAt','premiereAt']){if(next[k]&&!Number.isFinite(Date.parse(next[k])))fail('Check the event dates.');next[k]=next[k]?new Date(next[k]).toISOString():'';}
    if(next.eventStart&&next.eventEnd&&next.eventEnd<next.eventStart)fail('Event end must follow its start.');if(next.compileAt&&next.premiereAt&&next.premiereAt<next.compileAt)fail('Premiere must follow the compilation start.');
    for(const [k,min,max] of [['maxDuration',5,600],['maxFileMB',1,250],['maxStorageGB',0.1,8],['musicVolume',0,1],['originalVolume',0,2]]){next[k]=Number(next[k]);if(!Number.isFinite(next[k])||next[k]<min||next[k]>max)fail(`Invalid ${k}.`);}
-   next.resolution=Number(next.resolution)===720?720:1080;next.timezone='Asia/Manila';for(const k of ['submissionsOpen','guestDownloads','capsuleVisible','warmGrade','grain','showCaptions','credits'])next[k]=!!next[k];
+   next.resolution=Number(next.resolution)===720?720:1080;next.timezone='Asia/Manila';for(const k of ['previewMode','submissionsOpen','guestDownloads','capsuleVisible','warmGrade','grain','showCaptions','credits'])next[k]=!!next[k];
    if(b.premiereCode){if(String(b.premiereCode).length<8)fail('Use a premiere code of at least 8 characters.');next.premiereCodeHash=await digest(String(b.premiereCode));}
    await saveConfig(env,next);return json({ok:true});
   }
@@ -217,7 +252,7 @@ async function api(req,env,u){
   const vmatch=p.match(/^\/api\/admin\/videos\/([^/]+)$/);
   if(vmatch&&req.method==='PUT'){const v=await q(env,'SELECT * FROM videos WHERE id=?',vmatch[1]).first();if(!v)fail('Memory not found.',404);const b=await body(req);const status=b.status??v.status;if(!['pending','approved','rejected'].includes(status))fail('This memory is still processing.');if(!v.processed)fail('Wait for video processing before moderation.');const start=Number(b.trim_start??v.trim_start),rawEnd=b.trim_end===undefined?v.trim_end:b.trim_end,end=rawEnd===''||rawEnd===null?null:Number(rawEnd);if(!Number.isFinite(start)||start<0||start>=v.duration||(end!==null&&(!Number.isFinite(end)||end<=start||end>v.duration)))fail('Trim points must be within the clip.');await q(env,'UPDATE videos SET status=?,contributor=?,caption=?,included=?,sort_order=?,trim_start=?,trim_end=? WHERE id=?',status,clean(b.contributor??v.contributor,80)||'A friend',clean(b.caption??v.caption,300),b.included===undefined?v.included:b.included?1:0,Number.isFinite(Number(b.sort_order))?Number(b.sort_order):v.sort_order,start,end,v.id).run();return json({ok:true});}
   if(vmatch&&req.method==='DELETE'){
-   const v=await q(env,'SELECT * FROM videos WHERE id=?',vmatch[1]).first();if(!v)fail('Memory not found.',404);const active=(await q(env,"SELECT snapshot FROM jobs WHERE kind='compilation' AND status IN ('queued','running')").all()).results;if(active.some(j=>JSON.parse(j.snapshot).clips.some(x=>x.id===v.id)))fail('Wait for the active render to finish before deleting this original.',409);
+   const v=await q(env,'SELECT * FROM videos WHERE id=?',vmatch[1]).first();if(!v)fail('Memory not found.',404);const active=(await q(env,"SELECT snapshot FROM jobs WHERE kind IN ('compilation','preview') AND status IN ('queued','running')").all()).results;if(active.some(j=>JSON.parse(j.snapshot).clips.some(x=>x.id===v.id)))fail('Wait for the active render to finish before deleting this original.',409);
    const current=(await currentTakes(env)).some(t=>t.id===v.id);
    if(req.headers.get('x-current-only')==='true'&&!current)fail('This selection changed. Refresh and select the current video.',409);
    const affected=current?(await q(env,"SELECT * FROM videos WHERE contributor=? AND category=? AND status!='deleted'",v.contributor,v.category).all()).results:[v];
